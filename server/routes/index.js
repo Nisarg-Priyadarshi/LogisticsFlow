@@ -1,0 +1,24 @@
+import { Router } from 'express';
+import healthRoutes from './healthRoutes.js';
+import authRoutes from './authRoutes.js';
+import dashboardRoutes from './dashboardRoutes.js';
+import userRoutes from './userRoutes.js';
+import driverRoutes from './driverRoutes.js';
+import deliveryRoutes from './deliveryRoutes.js';
+import assignmentRoutes from './assignmentRoutes.js';
+import trackingRoutes from './trackingRoutes.js';
+import failedDeliveryRoutes from './failedDeliveryRoutes.js';
+
+const router = Router();
+
+router.use('/health', healthRoutes);
+router.use('/auth', authRoutes);
+router.use('/dashboard', dashboardRoutes);
+router.use('/users', userRoutes);
+router.use('/drivers', driverRoutes);
+router.use('/deliveries', deliveryRoutes);
+router.use('/assignments', assignmentRoutes);
+router.use('/tracking', trackingRoutes);
+router.use('/failed-deliveries', failedDeliveryRoutes);
+
+export default router;
