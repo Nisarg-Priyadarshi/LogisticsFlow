@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, X, XCircle } from 'lucide-react';
+import { useAnimatedItem } from '../../hooks/useAnimatedVisibility';
 
 function FailDeliveryModal({
   delivery,
@@ -8,6 +9,7 @@ function FailDeliveryModal({
   isSubmitting = false,
   serverError = '',
 }) {
+  const { visibleItem: activeDelivery, isClosing } = useAnimatedItem(delivery, 150);
   const [reason, setReason] = useState('');
   const [localError, setLocalError] = useState('');
 
@@ -28,7 +30,7 @@ function FailDeliveryModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [delivery, isSubmitting, onClose]);
 
-  if (!delivery) return null;
+  if (!activeDelivery) return null;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -40,19 +42,23 @@ function FailDeliveryModal({
       );
       return;
     }
-    await onConfirm(delivery, trimmed);
+    await onConfirm(activeDelivery, trimmed);
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="fail-delivery-title"
       onClick={() => !isSubmitting && onClose()}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
@@ -68,7 +74,7 @@ function FailDeliveryModal({
                 Report Failed Delivery
               </h3>
               <p className="text-xs text-slate-500 tabular-nums">
-                {delivery.trackingId} · {delivery.customerName}
+                {activeDelivery.trackingId} · {activeDelivery.customerName}
               </p>
             </div>
           </div>

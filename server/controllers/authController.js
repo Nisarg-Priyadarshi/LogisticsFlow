@@ -1,5 +1,8 @@
 import env from '../config/env.js';
-import { loginUser } from '../services/authService.js';
+import {
+  loginUser,
+  resetDriverSharingOnLogout,
+} from '../services/authService.js';
 import { sanitizeUser } from '../utils/authUtils.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import {
@@ -24,7 +27,10 @@ export const login = async (req, res, next) => {
   }
 };
 
-export const logout = (_req, res) => {
+export const logout = async (req, res) => {
+  const token = req.cookies?.[env.authCookieName];
+  await resetDriverSharingOnLogout(token);
+
   res.clearCookie(env.authCookieName, getClearAuthCookieOptions());
 
   return sendSuccess(res, {

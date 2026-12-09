@@ -294,7 +294,7 @@ function DeliveriesPage() {
       )}
 
       {/* Main Card: Filters + Table + Pagination */}
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section className="lf-card-enter rounded-xl border border-slate-200 bg-white shadow-xs">
         {/* Search & Filter Toolbar */}
         <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-xs">

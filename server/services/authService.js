@@ -1,9 +1,10 @@
-import { User } from '../models/index.js';
+import { Driver, User } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import {
   comparePassword,
   sanitizeUser,
   signAuthToken,
+  verifyAuthToken,
 } from '../utils/authUtils.js';
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
@@ -39,10 +40,32 @@ export const loginUser = async ({ email, password }) => {
     );
   }
 
+  if (user.role === 'driver') {
+    await Driver.updateOne(
+      { userId: user._id, isLocationSharingEnabled: true },
+      { $set: { isLocationSharingEnabled: false } }
+    );
+  }
+
   const token = signAuthToken(user);
 
   return {
     token,
     user: sanitizeUser(user),
   };
+};
+
+export const resetDriverSharingOnLogout = async (token) => {
+  if (!token) return;
+  try {
+    const decoded = verifyAuthToken(token);
+    if (decoded?.role === 'driver' && decoded?.sub) {
+      await Driver.updateOne(
+        { userId: decoded.sub, isLocationSharingEnabled: true },
+        { $set: { isLocationSharingEnabled: false } }
+      );
+    }
+  } catch {
+    // Allow logout to proceed even if session token is expired or invalid
+  }
 };

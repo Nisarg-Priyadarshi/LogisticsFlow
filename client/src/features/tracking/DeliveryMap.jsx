@@ -4,6 +4,11 @@ import 'leaflet/dist/leaflet.css';
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import { MapPin } from 'lucide-react';
 import { formatDateTime } from '../../utils/deliveryFormatters';
+import {
+  getDriverColor,
+  getDriverInitials,
+  GPS_STATUS_META,
+} from '../../utils/driverMarkerUtils';
 
 const toLatLng = (coords) => {
   if (!Array.isArray(coords) || coords.length !== 2) return null;
@@ -12,42 +17,93 @@ const toLatLng = (coords) => {
   return [lat, lng];
 };
 
-const createPinIcon = ({ bg, border, label, ring = '' }) =>
+const createStaticPinIcon = ({ bg, label }) =>
   L.divIcon({
     className: 'logisticsflow-map-marker',
-    html: `<div style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9999px;background:${bg};border:2.5px solid ${border};color:#fff;font-weight:700;font-size:11px;box-shadow:0 2px 8px rgba(15,23,42,0.28);${ring}">${label}</div>`,
+    html: `<div style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9999px;background:${bg};border:2.5px solid #ffffff;color:#ffffff;font-weight:700;font-size:11px;box-shadow:0 2px 8px rgba(15,23,42,0.28);">${label}</div>`,
     iconSize: [30, 30],
     iconAnchor: [15, 15],
     popupAnchor: [0, -14],
   });
 
-const DRIVER_ICON = createPinIcon({
-  bg: '#2563eb',
-  border: '#ffffff',
-  label: 'D',
-});
+const createDriverMarkerIcon = ({
+  initials,
+  color,
+  gpsStatus,
+  isSelected,
+}) => {
+  const size = isSelected ? 36 : 32;
+  const half = size / 2;
+  const isLive = gpsStatus === 'live';
+  const isStale = gpsStatus === 'stale';
 
-const SELECTED_DRIVER_ICON = createPinIcon({
-  bg: '#1d4ed8',
-  border: '#ffffff',
-  label: 'D',
-  ring: 'outline:3px solid rgba(37,99,235,0.35);',
-});
+  const bg = isLive ? color : isStale ? '#78716c' : '#64748b';
+  const borderStyle = isLive
+    ? '2.5px solid #ffffff'
+    : '2.5px dashed #e2e8f0';
+  const shadow = isSelected
+    ? '0 0 0 4px rgba(37,99,235,0.35), 0 4px 12px rgba(15,23,42,0.35)'
+    : '0 2px 8px rgba(15,23,42,0.28)';
 
-const PICKUP_ICON = createPinIcon({
+  const statusDotColor = isLive
+    ? '#10b981'
+    : isStale
+    ? '#f59e0b'
+    : '#94a3b8';
+
+  return L.divIcon({
+    className: 'logisticsflow-driver-marker',
+    html: `
+      <div style="position:relative;display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;background:${bg};border:${borderStyle};color:#ffffff;font-weight:700;font-size:11px;letter-spacing:0.02em;box-shadow:${shadow};opacity:${
+      isLive ? '1' : '0.88'
+    };">
+        ${initials}
+        <span style="position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:9999px;background:${statusDotColor};border:2px solid #ffffff;"></span>
+      </div>
+    `,
+    iconSize: [size, size],
+    iconAnchor: [half, half],
+    popupAnchor: [0, -half],
+  });
+};
+
+const PICKUP_ICON = createStaticPinIcon({
   bg: '#059669',
-  border: '#ffffff',
   label: 'P',
 });
 
-const DESTINATION_ICON = createPinIcon({
+const DESTINATION_ICON = createStaticPinIcon({
   bg: '#e11d48',
-  border: '#ffffff',
   label: 'X',
 });
 
 function MapViewportController({ points, focusPoint }) {
   const map = useMap();
+
+  useEffect(() => {
+    const container = map.getContainer();
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 120);
+
+    let resizeTimer;
+    let observer;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      observer = new ResizeObserver(() => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          map.invalidateSize({ pan: false });
+        }, 220);
+      });
+      observer.observe(container);
+    }
+
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(resizeTimer);
+      observer?.disconnect();
+    };
+  }, [map]);
 
   useEffect(() => {
     if (focusPoint) {
@@ -81,10 +137,21 @@ function DeliveryMap({
   const driverMarkers = useMemo(
     () =>
       drivers
-        .map((drv) => {
+        .map((drv, idx) => {
           const position = toLatLng(drv.coordinates);
           if (!position) return null;
-          return { ...drv, position };
+          const gpsStatus =
+            drv.gpsStatus ||
+            (drv.isLocationSharingEnabled ? 'live' : 'stopped');
+          const initials = getDriverInitials(drv.name);
+          const color = getDriverColor(drv.id, idx);
+          return {
+            ...drv,
+            position,
+            gpsStatus,
+            initials,
+            color,
+          };
         })
         .filter(Boolean),
     [drivers]
@@ -111,6 +178,11 @@ function DeliveryMap({
     const found = driverMarkers.find((d) => d.id === selectedDriverId);
     return found ? found.position : null;
   }, [driverMarkers, selectedDriverId]);
+
+  const hasLiveDrivers = driverMarkers.some((d) => d.gpsStatus === 'live');
+  const hasStoppedOrStaleDrivers = driverMarkers.some(
+    (d) => d.gpsStatus === 'stopped' || d.gpsStatus === 'stale'
+  );
 
   if (allPoints.length === 0) {
     return (
@@ -146,43 +218,80 @@ function DeliveryMap({
             focusPoint={focusedDriverPos}
           />
 
-          {driverMarkers.map((drv) => (
-            <Marker
-              key={drv.id}
-              position={drv.position}
-              icon={
-                drv.id === selectedDriverId ? SELECTED_DRIVER_ICON : DRIVER_ICON
-              }
-              eventHandlers={
-                onSelectDriver
-                  ? {
-                      click: () => onSelectDriver(drv.id),
-                    }
-                  : undefined
-              }
-            >
-              <Popup>
-                <div className="space-y-1 text-xs">
-                  <p className="font-semibold text-slate-900">{drv.name}</p>
-                  {drv.vehicleNumber && (
+          {driverMarkers.map((drv) => {
+            const isSelected = drv.id === selectedDriverId;
+            const gpsMeta =
+              GPS_STATUS_META[drv.gpsStatus] || GPS_STATUS_META.stopped;
+
+            return (
+              <Marker
+                key={drv.id}
+                position={drv.position}
+                zIndexOffset={isSelected ? 600 : drv.gpsStatus === 'live' ? 200 : 0}
+                icon={createDriverMarkerIcon({
+                  initials: drv.initials,
+                  color: drv.color,
+                  gpsStatus: drv.gpsStatus,
+                  isSelected,
+                })}
+                eventHandlers={
+                  onSelectDriver
+                    ? {
+                        click: () => onSelectDriver(drv.id),
+                      }
+                    : undefined
+                }
+              >
+                <Popup>
+                  <div className="min-w-[180px] space-y-1.5 text-xs">
+                    <p className="text-sm font-semibold text-slate-900">
+                      {drv.name}
+                    </p>
+                    {drv.vehicleNumber && (
+                      <p className="text-slate-600">
+                        <span className="font-medium text-slate-700">
+                          Vehicle:
+                        </span>{' '}
+                        {drv.vehicleType ? `${drv.vehicleType} · ` : ''}
+                        {drv.vehicleNumber}
+                      </p>
+                    )}
+                    {drv.availability && (
+                      <p className="capitalize text-slate-600">
+                        <span className="font-medium text-slate-700">
+                          Availability:
+                        </span>{' '}
+                        {drv.availability}
+                      </p>
+                    )}
                     <p className="text-slate-600">
-                      {drv.vehicleType} · {drv.vehicleNumber}
+                      <span className="font-medium text-slate-700">
+                        GPS Status:
+                      </span>{' '}
+                      <span
+                        style={{
+                          color:
+                            drv.gpsStatus === 'live'
+                              ? '#059669'
+                              : drv.gpsStatus === 'stale'
+                              ? '#d97706'
+                              : '#64748b',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {gpsMeta.label}
+                      </span>
                     </p>
-                  )}
-                  {drv.availability && (
-                    <p className="capitalize text-slate-500">
-                      Status: {drv.availability}
-                    </p>
-                  )}
-                  {drv.updatedAt && (
-                    <p className="text-[11px] text-slate-400">
-                      Updated: {formatDateTime(drv.updatedAt)}
-                    </p>
-                  )}
-                </div>
-              </Popup>
-            </Marker>
-          ))}
+                    {drv.updatedAt && (
+                      <p className="text-[11px] text-slate-500">
+                        Last update: {formatDateTime(drv.updatedAt)}
+                      </p>
+                    )}
+                  </div>
+                </Popup>
+              </Marker>
+            );
+          })}
 
           {pickupPos && (
             <Marker position={pickupPos} icon={PICKUP_ICON}>
@@ -216,14 +325,24 @@ function DeliveryMap({
         </MapContainer>
       </div>
 
-      {/* Map Marker Legend */}
-      <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
-        {driverMarkers.length > 0 && (
+      {/* Updated Map Marker Legend */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-600">
+        {(hasLiveDrivers || driverMarkers.length === 0) && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[9px] font-bold text-white">
-              D
+            <span className="relative inline-flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[8px] font-bold text-white">
+              AB
+              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-white bg-emerald-500" />
             </span>
-            Driver Location
+            Live Sharing Driver (Initials)
+          </span>
+        )}
+        {hasStoppedOrStaleDrivers && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="relative inline-flex h-4 w-4 items-center justify-center rounded-full border border-dashed border-slate-200 bg-slate-500 text-[8px] font-bold text-white">
+              AB
+              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-white bg-amber-400" />
+            </span>
+            Stopped / Stale Location
           </span>
         )}
         {pickupPos && (

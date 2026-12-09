@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
   AlertCircle,
   Check,
@@ -41,6 +42,8 @@ const ASSIGNMENT_STATUS_FILTERS = [
 
 function AssignmentsPage() {
   const { user } = useAuth();
+  const outletContext = useOutletContext();
+  const globalSearch = outletContext?.globalSearch || '';
   const isManagerOrAdmin =
     user?.role === ROLES.ADMIN || user?.role === ROLES.MANAGER;
   const isDriver = user?.role === ROLES.DRIVER;
@@ -104,7 +107,7 @@ function AssignmentsPage() {
   }, [fetchData]);
 
   const filteredAssignments = useMemo(() => {
-    const q = searchInput.trim().toLowerCase();
+    const q = (searchInput || globalSearch).trim().toLowerCase();
     return assignments.filter((item) => {
       const matchesStatus =
         statusFilter === 'all' || item.assignmentStatus === statusFilter;
@@ -119,7 +122,7 @@ function AssignmentsPage() {
         item.driver?.vehicleNumber?.toLowerCase().includes(q)
       );
     });
-  }, [assignments, searchInput, statusFilter]);
+  }, [assignments, searchInput, globalSearch, statusFilter]);
 
   const handleAssignSubmit = async ({ deliveryId, driverId }) => {
     setIsAssigning(true);
@@ -257,7 +260,7 @@ function AssignmentsPage() {
 
       {/* Pending Queue Summary for Admin/Manager */}
       {isManagerOrAdmin && !isLoading && !fetchError && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+        <section className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">
@@ -284,7 +287,7 @@ function AssignmentsPage() {
                       deliveryId: delivery._id,
                     });
                   }}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 hover:shadow-xs"
                 >
                   <span className="font-semibold tabular-nums">
                     {delivery.trackingId}
@@ -306,7 +309,7 @@ function AssignmentsPage() {
       )}
 
       {/* Assignments Table / Cards */}
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section className="lf-card-enter rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

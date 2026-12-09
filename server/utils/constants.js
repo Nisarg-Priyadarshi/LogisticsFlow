@@ -23,3 +23,14 @@ export const ASSIGNMENT_STATUSES = [
   'completed',
   'cancelled',
 ];
+
+export const NOTIFICATION_TYPES = [
+  'assignment_assigned',
+  'assignment_accepted',
+  'assignment_declined',
+  'delivery_status_updated',
+  'delivery_failed',
+  'delivery_completed',
+  'delivery_returned',
+  'delivery_reassigned',
+];

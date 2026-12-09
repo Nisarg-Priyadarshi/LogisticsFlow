@@ -10,6 +10,11 @@ import {
 import ApiError from '../utils/ApiError.js';
 import { DELIVERY_STATUSES } from '../utils/constants.js';
 import { buildSafeOtpState } from '../utils/otpState.js';
+import { computeDriverGpsStatus } from '../utils/gpsStatus.js';
+import {
+  notifyAssignedDriverForDelivery,
+  notifyOperationsUsers,
+} from './notificationService.js';
 
 const DELIVERY_PUBLIC_FIELDS =
   'trackingId customerName customerPhone pickupAddress pickupLocation deliveryAddress deliveryLocation packageDescription packageWeight priority status expectedDeliveryAt deliveredAt otpVerified otpVerifiedAt createdBy createdAt updatedAt';
@@ -45,7 +50,7 @@ const attachTrackingMetadata = async (deliveries) => {
       .populate({
         path: 'driverId',
         select:
-          'vehicleType vehicleNumber availability currentLocation locationUpdatedAt userId',
+          'vehicleType vehicleNumber availability isLocationSharingEnabled currentLocation locationUpdatedAt userId',
         populate: {
           path: 'userId',
           select: 'name phone email',
@@ -76,6 +81,9 @@ const attachTrackingMetadata = async (deliveries) => {
         vehicleType: driver.vehicleType,
         vehicleNumber: driver.vehicleNumber,
         assignmentStatus: assignment.assignmentStatus,
+        availability: driver.availability,
+        isLocationSharingEnabled: Boolean(driver.isLocationSharingEnabled),
+        gpsStatus: computeDriverGpsStatus(driver),
         currentLocation: driver.currentLocation || null,
         locationUpdatedAt: driver.locationUpdatedAt || null,
       });
@@ -313,7 +321,7 @@ export const updateDeliveryStatusWorkflow = async (
     pending: `Delivery reset to pending by ${user.name}`,
   };
 
-  await StatusHistory.create({
+  const statusEntry = await StatusHistory.create({
     deliveryId: delivery._id,
     previousStatus,
     newStatus: nextStatus,
@@ -321,6 +329,53 @@ export const updateDeliveryStatusWorkflow = async (
     note: cleanNote || defaultNotes[nextStatus] || `Status changed to ${nextStatus}`,
     timestamp: new Date(),
   });
+
+  const statusMeta = {
+    picked_up: {
+      type: 'delivery_status_updated',
+      title: 'Delivery Picked Up',
+      message: `${delivery.trackingId} was picked up by ${user.name}.`,
+    },
+    in_transit: {
+      type: 'delivery_status_updated',
+      title: 'Delivery In Transit',
+      message: `${delivery.trackingId} is now in transit with ${user.name}.`,
+    },
+    failed: {
+      type: 'delivery_failed',
+      title: 'Delivery Reported Failed',
+      message: `${delivery.trackingId} failed (${cleanNote || 'No reason provided'}) - reported by ${user.name}.`,
+    },
+    returned: {
+      type: 'delivery_returned',
+      title: 'Delivery Marked Returned',
+      message: `${delivery.trackingId} was marked as returned by ${user.name}.`,
+    },
+    cancelled: {
+      type: 'delivery_status_updated',
+      title: 'Delivery Cancelled',
+      message: `${delivery.trackingId} was cancelled by ${user.name}.`,
+    },
+  }[nextStatus];
+
+  if (statusMeta) {
+    await notifyOperationsUsers({
+      ...statusMeta,
+      relatedDeliveryId: delivery._id,
+      eventKey: `status:${statusEntry._id}`,
+    });
+  }
+
+  if (user.role !== 'driver') {
+    await notifyAssignedDriverForDelivery({
+      deliveryId: delivery._id,
+      title: `Delivery Status: ${nextStatus.replace('_', ' ')}`,
+      message: `Delivery ${delivery.trackingId} status changed from ${previousStatus} to ${nextStatus}.`,
+      type: 'delivery_status_updated',
+      eventKey: `drv-status:${statusEntry._id}`,
+      excludeUserId: user._id,
+    });
+  }
 
   return getTrackingDetailForUser(delivery._id.toString(), user);
 };

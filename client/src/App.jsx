@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { PublicOnlyRoute } from './components/auth/PublicOnlyRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
@@ -11,7 +12,6 @@ import DriversPage from './pages/DriversPage';
 import AssignmentsPage from './pages/AssignmentsPage';
 import DeliveryTrackingPage from './pages/DeliveryTrackingPage';
 import AnalyticsPage from './pages/AnalyticsPage';
-import SmartReadinessPage from './pages/SmartReadinessPage';
 import FailedIntelligencePage from './pages/FailedIntelligencePage';
 import UserManagementPage from './pages/UserManagementPage';
 import SettingsPage from './pages/SettingsPage';
@@ -27,9 +27,10 @@ function DefaultFallbackRedirect() {
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
+    <ErrorBoundary variant="fullscreen">
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
           {/* Public route (redirects authenticated users to their dashboard) */}
           <Route element={<PublicOnlyRoute />}>
             <Route path="/login" element={<LoginPage />} />
@@ -47,7 +48,6 @@ function App() {
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/drivers" element={<DriversPage />} />
                 <Route path="/analytics" element={<AnalyticsPage />} />
-                <Route path="/readiness" element={<SmartReadinessPage />} />
                 <Route
                   path="/failed-intelligence"
                   element={<FailedIntelligencePage />}
@@ -81,9 +81,10 @@ function App() {
           </Route>
 
           <Route path="*" element={<DefaultFallbackRedirect />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

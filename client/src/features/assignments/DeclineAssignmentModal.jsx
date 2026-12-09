@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, X, XCircle } from 'lucide-react';
+import { useAnimatedItem } from '../../hooks/useAnimatedVisibility';
 
 function DeclineAssignmentModal({
   assignment,
@@ -8,6 +9,7 @@ function DeclineAssignmentModal({
   isSubmitting = false,
   serverError = '',
 }) {
+  const { visibleItem: activeAssignment, isClosing } = useAnimatedItem(assignment, 150);
   const [reason, setReason] = useState('');
 
   useEffect(() => {
@@ -26,23 +28,27 @@ function DeclineAssignmentModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [assignment, isSubmitting, onClose]);
 
-  if (!assignment) return null;
+  if (!activeAssignment) return null;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    await onConfirm(assignment, reason.trim());
+    await onConfirm(activeAssignment, reason.trim());
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="decline-assignment-title"
       onClick={() => !isSubmitting && onClose()}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
@@ -58,7 +64,7 @@ function DeclineAssignmentModal({
                 Decline Assignment
               </h3>
               <p className="text-xs text-slate-500 tabular-nums">
-                {assignment.delivery?.trackingId}
+                {activeAssignment.delivery?.trackingId}
               </p>
             </div>
           </div>

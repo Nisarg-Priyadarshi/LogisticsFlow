@@ -4,6 +4,7 @@ import {
   getMyDriverProfileDetails,
   listDriverLocationsForMonitoring,
   listDriversWithDetails,
+  stopAuthenticatedDriverLocation,
   updateAuthenticatedDriverLocation,
   updateDriverAvailabilityStatus,
   updateDriverDetails,
@@ -107,13 +108,26 @@ export const updateMyLocation = async (req, res, next) => {
   }
 };
 
+export const stopMyLocation = async (req, res, next) => {
+  try {
+    const location = await stopAuthenticatedDriverLocation(req.user._id);
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Driver location sharing stopped',
+      data: location,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export const getDriverLocations = async (_req, res, next) => {
   try {
-    const drivers = await listDriverLocationsForMonitoring();
+    const result = await listDriverLocationsForMonitoring();
     return sendSuccess(res, {
       statusCode: 200,
       message: 'Driver locations retrieved successfully',
-      data: { drivers },
+      data: result,
     });
   } catch (error) {
     return next(error);

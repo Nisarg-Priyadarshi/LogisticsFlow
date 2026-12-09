@@ -11,6 +11,10 @@ import {
 } from './driverAccessService.js';
 import ApiError from '../utils/ApiError.js';
 import { ASSIGNMENT_STATUSES } from '../utils/constants.js';
+import {
+  notifyDriverNewAssignment,
+  notifyOperationsUsers,
+} from './notificationService.js';
 
 const DELIVERY_PUBLIC_FIELDS =
   'trackingId customerName customerPhone pickupAddress deliveryAddress packageDescription packageWeight priority status expectedDeliveryAt deliveredAt createdAt';
@@ -161,6 +165,13 @@ export const createDeliveryAssignment = async ({ deliveryId, driverId }, user) =
     timestamp: new Date(),
   });
 
+  await notifyDriverNewAssignment({
+    driverUserId: driver.userId._id,
+    delivery,
+    assignmentId: assignment._id,
+    isReassignment: false,
+  });
+
   const populated = await populateAssignmentQuery(
     Assignment.findById(assignment._id)
   );
@@ -292,6 +303,14 @@ export const acceptAssignmentByDriver = async (assignmentId, user) => {
     timestamp: new Date(),
   });
 
+  await notifyOperationsUsers({
+    title: 'Assignment Accepted',
+    message: `Driver ${user.name} accepted delivery ${delivery.trackingId} for ${delivery.customerName}.`,
+    type: 'assignment_accepted',
+    relatedDeliveryId: delivery._id,
+    eventKey: `accept:${assignment._id}`,
+  });
+
   const populated = await populateAssignmentQuery(
     Assignment.findById(assignment._id)
   );
@@ -354,6 +373,16 @@ export const declineAssignmentByDriver = async (assignmentId, reason, user) => {
       ? `Assignment declined by driver ${user.name}: ${cleanReason}`
       : `Assignment declined by driver ${user.name}; returned to pending for reassignment`,
     timestamp: new Date(),
+  });
+
+  await notifyOperationsUsers({
+    title: 'Assignment Declined',
+    message: cleanReason
+      ? `Driver ${user.name} declined delivery ${delivery.trackingId}: ${cleanReason}`
+      : `Driver ${user.name} declined delivery ${delivery.trackingId}. Delivery returned to pending.`,
+    type: 'assignment_declined',
+    relatedDeliveryId: delivery._id,
+    eventKey: `decline:${assignment._id}`,
   });
 
   const populated = await populateAssignmentQuery(

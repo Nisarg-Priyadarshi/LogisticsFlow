@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
   AlertCircle,
   Calendar,
@@ -22,7 +23,6 @@ import PriorityBadge from '../components/common/PriorityBadge';
 import TrackingTimeline from '../features/tracking/TrackingTimeline';
 import FailDeliveryModal from '../features/tracking/FailDeliveryModal';
 import OtpVerificationPanel from '../features/tracking/OtpVerificationPanel';
-import DeliveryMap from '../features/tracking/DeliveryMap';
 import FleetMapPanel from '../features/tracking/FleetMapPanel';
 import {
   getDeliveryTrackingDetail,
@@ -37,6 +37,8 @@ import { ROLES } from '../utils/navigation';
 
 function DeliveryTrackingPage() {
   const { user } = useAuth();
+  const outletContext = useOutletContext();
+  const globalSearch = outletContext?.globalSearch || '';
   const isDriver = user?.role === ROLES.DRIVER;
 
   const [viewMode, setViewMode] = useState('timeline');
@@ -58,12 +60,14 @@ function DeliveryTrackingPage() {
   const [failTarget, setFailTarget] = useState(null);
   const [failError, setFailError] = useState('');
 
+  const effectiveSearch = (searchInput || globalSearch).trim();
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
+      setDebouncedSearch(effectiveSearch);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [effectiveSearch]);
 
   const fetchTrackedList = useCallback(async () => {
     setIsLoadingList(true);
@@ -290,7 +294,7 @@ function DeliveryTrackingPage() {
             </div>
           </div>
 
-          <div className="max-h-[640px] flex-1 divide-y divide-slate-100 overflow-y-auto">
+          <div className="max-h-72 flex-1 divide-y divide-slate-100 overflow-y-auto xl:max-h-[640px]">
             {isLoadingList ? (
               <div className="flex items-center justify-center gap-2 px-4 py-12 text-xs text-slate-500">
                 <RefreshCw className="h-4 w-4 animate-spin text-blue-600" />
@@ -320,10 +324,10 @@ function DeliveryTrackingPage() {
                     key={item._id}
                     type="button"
                     onClick={() => setSelectedId(item._id)}
-                    className={`w-full px-4 py-3.5 text-left transition-colors ${
+                    className={`w-full px-4 py-3.5 text-left transition-all duration-150 ${
                       isSelected
-                        ? 'bg-blue-50/70 ring-1 ring-inset ring-blue-200'
-                        : 'hover:bg-slate-50'
+                        ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-200'
+                        : 'hover:translate-x-0.5 hover:bg-blue-50/40'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -383,7 +387,7 @@ function DeliveryTrackingPage() {
               <p className="text-sm font-medium text-rose-700">{detailError}</p>
             </div>
           ) : activeDelivery ? (
-            <div className="space-y-6">
+            <div key={activeDelivery._id} className="lf-page-enter space-y-6">
               {/* Top Header + Driver Actions */}
               <div className="flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -491,7 +495,7 @@ function DeliveryTrackingPage() {
 
               {/* Metadata Grid */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border border-slate-100 p-3.5 text-xs">
+                <div className="lf-surface-hover rounded-lg border border-slate-100 p-3.5 text-xs">
                   <div className="flex items-center gap-1.5 text-slate-500">
                     <User className="h-3.5 w-3.5" />
                     Customer Contact
@@ -505,7 +509,7 @@ function DeliveryTrackingPage() {
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-slate-100 p-3.5 text-xs">
+                <div className="lf-surface-hover rounded-lg border border-slate-100 p-3.5 text-xs">
                   <div className="flex items-center gap-1.5 text-slate-500">
                     <Truck className="h-3.5 w-3.5" />
                     Assigned Driver
@@ -530,7 +534,7 @@ function DeliveryTrackingPage() {
                   )}
                 </div>
 
-                <div className="rounded-lg border border-slate-100 p-3.5 text-xs">
+                <div className="lf-surface-hover rounded-lg border border-slate-100 p-3.5 text-xs">
                   <div className="flex items-center gap-1.5 text-slate-500">
                     <MapPin className="h-3.5 w-3.5" />
                     Pickup Address
@@ -540,7 +544,7 @@ function DeliveryTrackingPage() {
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-slate-100 p-3.5 text-xs">
+                <div className="lf-surface-hover rounded-lg border border-slate-100 p-3.5 text-xs">
                   <div className="flex items-center gap-1.5 text-slate-500">
                     <MapPin className="h-3.5 w-3.5 text-blue-600" />
                     Delivery Address
@@ -550,7 +554,7 @@ function DeliveryTrackingPage() {
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-slate-100 p-3.5 text-xs">
+                <div className="lf-surface-hover rounded-lg border border-slate-100 p-3.5 text-xs">
                   <div className="flex items-center gap-1.5 text-slate-500">
                     <Calendar className="h-3.5 w-3.5" />
                     Dates
@@ -565,7 +569,7 @@ function DeliveryTrackingPage() {
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-slate-100 p-3.5 text-xs">
+                <div className="lf-surface-hover rounded-lg border border-slate-100 p-3.5 text-xs">
                   <div className="flex items-center gap-1.5 text-slate-500">
                     <Clock className="h-3.5 w-3.5" />
                     Latest Status Update
@@ -590,57 +594,6 @@ function DeliveryTrackingPage() {
                     </p>
                   )}
                 </div>
-              </div>
-
-              {/* Interactive Route & Driver Location Map */}
-              <div className="space-y-2.5">
-                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  <MapPin className="h-3.5 w-3.5" />
-                  Route & Driver Map (OpenStreetMap)
-                </h4>
-                <DeliveryMap
-                  drivers={
-                    activeDelivery.assignedDriver?.currentLocation?.coordinates
-                      ? [
-                          {
-                            id: activeDelivery.assignedDriver.id,
-                            name: activeDelivery.assignedDriver.name,
-                            vehicleType:
-                              activeDelivery.assignedDriver.vehicleType,
-                            vehicleNumber:
-                              activeDelivery.assignedDriver.vehicleNumber,
-                            coordinates:
-                              activeDelivery.assignedDriver.currentLocation
-                                .coordinates,
-                            updatedAt:
-                              activeDelivery.assignedDriver.locationUpdatedAt,
-                          },
-                        ]
-                      : []
-                  }
-                  pickup={
-                    activeDelivery.pickupLocation?.coordinates
-                      ? {
-                          coordinates:
-                            activeDelivery.pickupLocation.coordinates,
-                          label: 'Pickup Point',
-                          address: activeDelivery.pickupAddress,
-                        }
-                      : null
-                  }
-                  destination={
-                    activeDelivery.deliveryLocation?.coordinates
-                      ? {
-                          coordinates:
-                            activeDelivery.deliveryLocation.coordinates,
-                          label: 'Delivery Destination',
-                          address: activeDelivery.deliveryAddress,
-                        }
-                      : null
-                  }
-                  heightClass="h-64"
-                  emptyMessage="No GPS coordinates available for this delivery or assigned driver yet."
-                />
               </div>
 
               {/* Progress Stepper & Chronological Timeline */}

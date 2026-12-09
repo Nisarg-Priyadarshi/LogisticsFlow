@@ -6,6 +6,10 @@ import {
 } from '../models/index.js';
 import { validateObjectId } from './driverAccessService.js';
 import ApiError from '../utils/ApiError.js';
+import {
+  notifyDriverNewAssignment,
+  notifyOperationsUsers,
+} from './notificationService.js';
 
 const DELIVERY_PUBLIC_FIELDS =
   'trackingId customerName customerPhone pickupAddress deliveryAddress packageDescription packageWeight priority status expectedDeliveryAt deliveredAt createdAt updatedAt';
@@ -259,6 +263,22 @@ export const retryFailedDelivery = async (
     timestamp: now,
   });
 
+  await Promise.all([
+    notifyDriverNewAssignment({
+      driverUserId: driver.userId._id,
+      delivery: updatedDelivery,
+      assignmentId: newAssignment._id,
+      isReassignment: true,
+    }),
+    notifyOperationsUsers({
+      title: 'Failed Delivery Reassigned',
+      message: `Delivery ${updatedDelivery.trackingId} was retried and reassigned to ${driver.userId.name} (${driver.vehicleNumber}).`,
+      type: 'delivery_reassigned',
+      relatedDeliveryId: updatedDelivery._id,
+      eventKey: `reassigned:${newAssignment._id}`,
+    }),
+  ]);
+
   const [enrichedDelivery] = await enrichFailedDeliveries([updatedDelivery]);
 
   return {
@@ -329,13 +349,21 @@ export const markFailedDeliveryReturned = async (
     { $set: { assignmentStatus: 'cancelled' } }
   );
 
-  await StatusHistory.create({
+  const returnHistory = await StatusHistory.create({
     deliveryId: delivery._id,
     previousStatus: 'failed',
     newStatus: 'returned',
     updatedBy: user._id,
     note: cleanReason,
     timestamp: now,
+  });
+
+  await notifyOperationsUsers({
+    title: 'Delivery Marked Returned',
+    message: `Delivery ${updatedDelivery.trackingId} was marked as returned (${cleanReason}).`,
+    type: 'delivery_returned',
+    relatedDeliveryId: updatedDelivery._id,
+    eventKey: `returned:${returnHistory._id}`,
   });
 
   const [enrichedDelivery] = await enrichFailedDeliveries([updatedDelivery]);

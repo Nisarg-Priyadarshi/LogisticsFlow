@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Eye, EyeOff, X } from 'lucide-react';
+import { useAnimatedVisibility } from '../../hooks/useAnimatedVisibility';
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 const PHONE_REGEX = /^[+]?[\d\s()-]{7,20}$/;
@@ -77,7 +78,9 @@ function DriverFormModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isSubmitting, onClose]);
 
-  if (!isOpen) return null;
+  const { shouldRender, isClosing } = useAnimatedVisibility(isOpen, 150);
+
+  if (!shouldRender) return null;
 
   const handleChange = (field) => (event) => {
     const value =
@@ -149,14 +152,18 @@ function DriverFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="driver-form-title"
       onClick={() => !isSubmitting && onClose()}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">

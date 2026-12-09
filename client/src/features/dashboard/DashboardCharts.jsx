@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   Area,
   AreaChart,
@@ -44,10 +45,14 @@ function ChartTooltip({ active, payload, label }) {
   );
 }
 
-function ChartEmptyState({ message }) {
+function ChartEmptyState({ message, isLoading = false }) {
   return (
-    <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-4 text-center text-xs text-slate-500">
-      {message}
+    <div
+      className={`flex h-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 px-4 text-center text-xs text-slate-500 ${
+        isLoading ? 'lf-skeleton' : 'bg-slate-50/50'
+      }`}
+    >
+      <span>{message}</span>
     </div>
   );
 }
@@ -76,7 +81,7 @@ function DashboardCharts({
     <section aria-label="Analytics overview" className="space-y-6">
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Delivery Performance Overview (Area Chart) */}
-        <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs xl:col-span-7">
+        <div className="lf-card-enter lf-surface-hover min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs xl:col-span-7">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
@@ -100,11 +105,11 @@ function DashboardCharts({
 
           <div className="h-72 w-full">
             {isLoading ? (
-              <ChartEmptyState message="Loading delivery performance data..." />
+              <ChartEmptyState isLoading message="Loading delivery performance data..." />
             ) : !hasPerformanceActivity ? (
               <ChartEmptyState message="No delivery activity recorded in the last 14 days." />
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" debounce={220}>
                 <AreaChart
                   data={performanceOverview}
                   margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
@@ -157,7 +162,10 @@ function DashboardCharts({
         </div>
 
         {/* Delivery Status Distribution (Donut Chart) */}
-        <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs xl:col-span-5">
+        <div
+          style={{ animationDelay: '60ms' }}
+          className="lf-card-enter lf-surface-hover min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs xl:col-span-5"
+        >
           <div className="mb-4">
             <h2 className="text-base font-semibold text-slate-900">
               Delivery Status Distribution
@@ -169,7 +177,7 @@ function DashboardCharts({
 
           {isLoading ? (
             <div className="h-56">
-              <ChartEmptyState message="Loading status distribution..." />
+              <ChartEmptyState isLoading message="Loading status distribution..." />
             </div>
           ) : totalDeliveries === 0 || statusDistribution.length === 0 ? (
             <div className="h-56">
@@ -178,7 +186,7 @@ function DashboardCharts({
           ) : (
             <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2 xl:grid-cols-12">
               <div className="relative h-56 w-full xl:col-span-6">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" debounce={220}>
                   <PieChart>
                     <Pie
                       data={statusDistribution}
@@ -242,7 +250,10 @@ function DashboardCharts({
       </div>
 
       {/* Weekly Delivery Activity (Bar Chart) */}
-      <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div
+        style={{ animationDelay: '120ms' }}
+        className="lf-card-enter lf-surface-hover min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+      >
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -270,11 +281,11 @@ function DashboardCharts({
 
         <div className="h-64 w-full">
           {isLoading ? (
-            <ChartEmptyState message="Loading weekly activity..." />
+            <ChartEmptyState isLoading message="Loading weekly activity..." />
           ) : !hasWeeklyActivity ? (
             <ChartEmptyState message="No delivery activity recorded for the current week." />
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" debounce={220}>
               <BarChart
                 data={weeklyActivity}
                 margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
@@ -331,4 +342,4 @@ function DashboardCharts({
   );
 }
 
-export default DashboardCharts;
+export default memo(DashboardCharts);

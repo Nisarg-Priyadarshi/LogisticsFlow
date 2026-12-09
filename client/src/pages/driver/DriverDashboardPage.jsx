@@ -66,7 +66,7 @@ function DriverDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+      <div className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
@@ -127,15 +127,16 @@ function DriverDashboardPage() {
       <DriverLocationSharingCard />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {quickLinks.map((item) => {
+        {quickLinks.map((item, idx) => {
           const Icon = item.icon;
           return (
             <Link
               key={item.path}
               to={item.path}
-              className="group rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-colors hover:border-blue-200 hover:bg-blue-50/20"
+              style={{ animationDelay: `${idx * 60}ms` }}
+              className="group lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-blue-200 hover:bg-blue-50/20"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
                 <Icon className="h-5 w-5" />
               </div>
               <h3 className="mt-4 text-sm font-semibold text-slate-900 group-hover:text-blue-700">

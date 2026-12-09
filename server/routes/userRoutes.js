@@ -1,14 +1,22 @@
 import { Router } from 'express';
-import { listUsers } from '../controllers/rbacResourceController.js';
+import {
+  getUserById,
+  getUsers,
+  updateUser,
+  updateUserRole,
+  updateUserStatus,
+} from '../controllers/userController.js';
 import { authenticateUser, authorizeRoles } from '../middleware/authMiddleware.js';
-import { createPlaceholderRouterHandler } from '../middleware/placeholderMiddleware.js';
 
 const router = Router();
 
 router.use(authenticateUser);
 router.use(authorizeRoles('admin'));
 
-router.get('/', listUsers);
-router.use(createPlaceholderRouterHandler('Users'));
+router.get('/', getUsers);
+router.get('/:userId', getUserById);
+router.put('/:userId', updateUser);
+router.patch('/:userId/status', updateUserStatus);
+router.patch('/:userId/role', updateUserRole);
 
 export default router;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, RotateCcw, X } from 'lucide-react';
+import { useAnimatedItem } from '../../hooks/useAnimatedVisibility';
 
 function RetryDeliveryModal({
   delivery,
@@ -9,6 +10,7 @@ function RetryDeliveryModal({
   isSubmitting = false,
   serverError = '',
 }) {
+  const { visibleItem: activeDelivery, isClosing } = useAnimatedItem(delivery, 150);
   const [driverId, setDriverId] = useState('');
   const [note, setNote] = useState('');
   const [localError, setLocalError] = useState('');
@@ -33,7 +35,7 @@ function RetryDeliveryModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [delivery, isSubmitting, onClose]);
 
-  if (!delivery) return null;
+  if (!activeDelivery) return null;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -42,19 +44,23 @@ function RetryDeliveryModal({
       setLocalError('Please select an available driver.');
       return;
     }
-    await onConfirm(delivery, { driverId, note: note.trim() });
+    await onConfirm(activeDelivery, { driverId, note: note.trim() });
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="retry-delivery-title"
       onClick={() => !isSubmitting && onClose()}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
@@ -70,7 +76,7 @@ function RetryDeliveryModal({
                 Retry & Reassign Failed Delivery
               </h3>
               <p className="text-xs text-slate-500 tabular-nums">
-                {delivery.trackingId} · {delivery.customerName}
+                {activeDelivery.trackingId} · {activeDelivery.customerName}
               </p>
             </div>
           </div>
@@ -90,20 +96,20 @@ function RetryDeliveryModal({
           <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600">
             <p>
               <span className="font-semibold text-slate-800">Route:</span>{' '}
-              {delivery.pickupAddress} → {delivery.deliveryAddress}
+              {activeDelivery.pickupAddress} → {activeDelivery.deliveryAddress}
             </p>
-            {delivery.previousDriver && (
+            {activeDelivery.previousDriver && (
               <p className="mt-1">
                 <span className="font-semibold text-slate-800">
                   Previous Driver:
                 </span>{' '}
-                {delivery.previousDriver.name} (
-                {delivery.previousDriver.vehicleNumber})
+                {activeDelivery.previousDriver.name} (
+                {activeDelivery.previousDriver.vehicleNumber})
               </p>
             )}
             <p className="mt-1 text-rose-700">
               <span className="font-semibold">Failure Reason:</span>{' '}
-              {delivery.failureReason}
+              {activeDelivery.failureReason}
             </p>
           </div>
 
@@ -136,7 +142,7 @@ function RetryDeliveryModal({
                 className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
               >
                 {availableDrivers.map((drv) => {
-                  const isPrev = drv._id === delivery.previousDriver?.id;
+                  const isPrev = drv._id === activeDelivery.previousDriver?.id;
                   return (
                     <option key={drv._id} value={drv._id}>
                       {drv.name} — {drv.vehicleType} ({drv.vehicleNumber})

@@ -5,7 +5,6 @@ import {
   ClipboardList,
   MapPin,
   BarChart3,
-  ShieldCheck,
   AlertTriangle,
   Users,
   Settings,
@@ -87,13 +86,6 @@ export const NAVIGATION_SECTIONS = [
         icon: BarChart3,
         allowedRoles: [ROLES.ADMIN, ROLES.MANAGER],
         description: 'SLA compliance, carrier performance, and cost metrics',
-      },
-      {
-        name: 'Smart Delivery Readiness',
-        path: '/readiness',
-        icon: ShieldCheck,
-        allowedRoles: [ROLES.ADMIN, ROLES.MANAGER],
-        description: 'Pre-dispatch address, weather, and slot readiness scoring',
       },
       {
         name: 'Failed Delivery Intelligence',

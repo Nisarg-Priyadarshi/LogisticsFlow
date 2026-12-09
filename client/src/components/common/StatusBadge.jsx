@@ -73,11 +73,17 @@ function StatusBadge({ status }) {
     dot: 'bg-slate-500',
   };
 
+  const isLiveTransit = normalizedKey === 'in_transit';
+
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${styles.badge}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset transition-colors duration-200 ${styles.badge}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${styles.dot}`} />
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${styles.dot} ${
+          isLiveTransit ? 'lf-live-pulse' : ''
+        }`}
+      />
       {styles.label}
     </span>
   );

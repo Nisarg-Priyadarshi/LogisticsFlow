@@ -11,6 +11,7 @@ import {
 } from './driverAccessService.js';
 import { sendDeliveryOtp } from './otpProviderService.js';
 import { getTrackingDetailForUser } from './trackingService.js';
+import { notifyOperationsUsers } from './notificationService.js';
 import ApiError from '../utils/ApiError.js';
 import {
   buildSafeOtpState,
@@ -301,6 +302,13 @@ export const verifyDeliveryOtp = async (deliveryId, otpInput, user) => {
       updatedBy: user._id,
       note: `Delivered and verified via customer OTP by ${user.name}`,
       timestamp: now,
+    }),
+    notifyOperationsUsers({
+      title: 'Delivery Completed',
+      message: `Delivery ${completedDelivery.trackingId} for ${completedDelivery.customerName} was completed and OTP-verified by ${user.name}.`,
+      type: 'delivery_completed',
+      relatedDeliveryId: completedDelivery._id,
+      eventKey: `delivered:${completedDelivery._id}:${now.getTime()}`,
     }),
   ]);
 

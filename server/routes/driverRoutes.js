@@ -5,6 +5,7 @@ import {
   getDriverLocations,
   getDrivers,
   getMyDriverProfile,
+  stopMyLocation,
   updateDriver,
   updateDriverAvailability,
   updateMyLocation,
@@ -17,6 +18,7 @@ router.use(authenticateUser);
 
 router.get('/me', authorizeRoles('driver'), getMyDriverProfile);
 router.patch('/me/location', authorizeRoles('driver'), updateMyLocation);
+router.patch('/me/location/stop', authorizeRoles('driver'), stopMyLocation);
 router.get('/locations', authorizeRoles('admin', 'manager'), getDriverLocations);
 router.get('/', authorizeRoles('admin', 'manager'), getDrivers);
 router.get('/:driverId', authorizeRoles('admin', 'manager', 'driver'), getDriverById);

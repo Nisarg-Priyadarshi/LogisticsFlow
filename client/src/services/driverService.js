@@ -40,6 +40,11 @@ export const updateMyDriverLocation = async ({ latitude, longitude }) => {
   return response.data;
 };
 
+export const stopMyDriverLocation = async () => {
+  const response = await api.patch('/v1/drivers/me/location/stop');
+  return response.data;
+};
+
 export const getDriverLocations = async () => {
   const response = await api.get('/v1/drivers/locations');
   return response.data;

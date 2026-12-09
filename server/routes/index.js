@@ -8,6 +8,8 @@ import deliveryRoutes from './deliveryRoutes.js';
 import assignmentRoutes from './assignmentRoutes.js';
 import trackingRoutes from './trackingRoutes.js';
 import failedDeliveryRoutes from './failedDeliveryRoutes.js';
+import analyticsRoutes from './analyticsRoutes.js';
+import notificationRoutes from './notificationRoutes.js';
 
 const router = Router();
 
@@ -20,5 +22,7 @@ router.use('/deliveries', deliveryRoutes);
 router.use('/assignments', assignmentRoutes);
 router.use('/tracking', trackingRoutes);
 router.use('/failed-deliveries', failedDeliveryRoutes);
+router.use('/analytics', analyticsRoutes);
+router.use('/notifications', notificationRoutes);
 
 export default router;

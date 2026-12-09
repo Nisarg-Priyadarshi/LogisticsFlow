@@ -48,6 +48,10 @@ const driverSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    isLocationSharingEnabled: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

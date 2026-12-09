@@ -105,7 +105,7 @@ function LoginPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-xs sm:p-8">
+          <div className="lf-card-enter lf-surface-hover rounded-2xl border border-slate-200 bg-white p-7 shadow-xs sm:p-8">
             <div className="mb-6">
               <h2 className="text-2xl font-bold tracking-tight text-slate-900">
                 Sign in to your account

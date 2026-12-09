@@ -11,17 +11,28 @@ import {
 } from 'lucide-react';
 import StatusBadge from '../../components/common/StatusBadge';
 import PriorityBadge from '../../components/common/PriorityBadge';
+import { useAnimatedItem } from '../../hooks/useAnimatedVisibility';
 import { getDeliveryById } from '../../services/deliveryService';
 import { formatDateTime } from '../../utils/deliveryFormatters';
 
 function DeliveryDetailsModal({ deliverySummary, onClose }) {
+  const { visibleItem: activeSummary, isClosing } = useAnimatedItem(
+    deliverySummary,
+    150
+  );
   const [detail, setDetail] = useState(deliverySummary);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!deliverySummary?._id) {
+    if (!activeSummary) {
       setDetail(null);
+      setError('');
+    }
+  }, [activeSummary]);
+
+  useEffect(() => {
+    if (!deliverySummary?._id) {
       return undefined;
     }
 
@@ -64,20 +75,24 @@ function DeliveryDetailsModal({ deliverySummary, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [deliverySummary, onClose]);
 
-  if (!deliverySummary || !detail) {
+  if (!activeSummary || !detail) {
     return null;
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="delivery-detail-title"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

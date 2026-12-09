@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -29,6 +30,8 @@ const AVAILABILITY_FILTERS = [
 ];
 
 function DriversPage() {
+  const outletContext = useOutletContext();
+  const globalSearch = outletContext?.globalSearch || '';
   const [drivers, setDrivers] = useState([]);
   const [searchInput, setSearchInput] = useState('');
   const [availabilityFilter, setAvailabilityFilter] = useState('all');
@@ -66,7 +69,7 @@ function DriversPage() {
   }, [fetchDrivers]);
 
   const filteredDrivers = useMemo(() => {
-    const q = searchInput.trim().toLowerCase();
+    const q = (searchInput || globalSearch).trim().toLowerCase();
     return drivers.filter((driver) => {
       const matchesAvailability =
         availabilityFilter === 'all' ||
@@ -82,7 +85,7 @@ function DriversPage() {
         driver.vehicleType.toLowerCase().includes(q)
       );
     });
-  }, [drivers, searchInput, availabilityFilter]);
+  }, [drivers, searchInput, globalSearch, availabilityFilter]);
 
   const counts = useMemo(() => {
     return {
@@ -192,7 +195,7 @@ function DriversPage() {
 
       {/* Fleet Summary Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
             Total Drivers
           </p>
@@ -200,7 +203,10 @@ function DriversPage() {
             {counts.total}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div
+          style={{ animationDelay: '50ms' }}
+          className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+        >
           <p className="text-xs font-medium uppercase tracking-wider text-emerald-600">
             Available
           </p>
@@ -208,7 +214,10 @@ function DriversPage() {
             {counts.available}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div
+          style={{ animationDelay: '100ms' }}
+          className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+        >
           <p className="text-xs font-medium uppercase tracking-wider text-amber-600">
             Busy
           </p>
@@ -216,7 +225,10 @@ function DriversPage() {
             {counts.busy}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div
+          style={{ animationDelay: '150ms' }}
+          className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+        >
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
             Unavailable
           </p>
@@ -256,7 +268,7 @@ function DriversPage() {
       )}
 
       {/* Drivers Table Card */}
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section className="lf-card-enter rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

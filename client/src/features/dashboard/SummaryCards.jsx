@@ -87,9 +87,10 @@ function SummaryCards({ summary, isLoading = false }) {
   return (
     <section aria-label="Delivery summary metrics">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        {cards.map((metric) => (
+        {cards.map((metric, idx) => (
           <StatCard
             key={metric.id}
+            index={idx}
             title={metric.title}
             value={metric.value}
             subtitle={metric.subtitle}

@@ -2,9 +2,12 @@ import { useEffect } from 'react';
 import { Calendar, MapPin, Package, Phone, Truck, User, X } from 'lucide-react';
 import StatusBadge from '../../components/common/StatusBadge';
 import PriorityBadge from '../../components/common/PriorityBadge';
+import { useAnimatedItem } from '../../hooks/useAnimatedVisibility';
 import { formatDateTime } from '../../utils/deliveryFormatters';
 
 function DeliveryDetailsModal({ delivery, onClose }) {
+  const { visibleItem: activeDelivery, isClosing } = useAnimatedItem(delivery, 150);
+
   useEffect(() => {
     if (!delivery) return undefined;
 
@@ -18,20 +21,24 @@ function DeliveryDetailsModal({ delivery, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [delivery, onClose]);
 
-  if (!delivery) {
+  if (!activeDelivery) {
     return null;
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="delivery-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
@@ -44,9 +51,9 @@ function DeliveryDetailsModal({ delivery, onClose }) {
                 id="delivery-modal-title"
                 className="text-lg font-semibold text-slate-900 tabular-nums"
               >
-                {delivery.trackingId}
+                {activeDelivery.trackingId}
               </h3>
-              {delivery.priority && <PriorityBadge priority={delivery.priority} />}
+              {activeDelivery.priority && <PriorityBadge priority={activeDelivery.priority} />}
             </div>
           </div>
 
@@ -65,7 +72,7 @@ function DeliveryDetailsModal({ delivery, onClose }) {
             <span className="text-xs font-medium text-slate-600">
               Current Status
             </span>
-            <StatusBadge status={delivery.status} />
+            <StatusBadge status={activeDelivery.status} />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -75,12 +82,12 @@ function DeliveryDetailsModal({ delivery, onClose }) {
                 Customer
               </div>
               <p className="mt-1 font-medium text-slate-900">
-                {delivery.customerName}
+                {activeDelivery.customerName}
               </p>
-              {delivery.customerPhone && (
+              {activeDelivery.customerPhone && (
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
                   <Phone className="h-3 w-3" />
-                  {delivery.customerPhone}
+                  {activeDelivery.customerPhone}
                 </p>
               )}
             </div>
@@ -91,12 +98,12 @@ function DeliveryDetailsModal({ delivery, onClose }) {
                 Assigned Driver
               </div>
               <p className="mt-1 font-medium text-slate-900">
-                {delivery.assignedDriver?.name || 'Unassigned'}
+                {activeDelivery.assignedDriver?.name || 'Unassigned'}
               </p>
-              {delivery.assignedDriver?.vehicleNumber && (
+              {activeDelivery.assignedDriver?.vehicleNumber && (
                 <p className="text-xs text-slate-500">
-                  {delivery.assignedDriver.vehicleType} ·{' '}
-                  {delivery.assignedDriver.vehicleNumber}
+                  {activeDelivery.assignedDriver.vehicleType} ·{' '}
+                  {activeDelivery.assignedDriver.vehicleNumber}
                 </p>
               )}
             </div>
@@ -107,7 +114,7 @@ function DeliveryDetailsModal({ delivery, onClose }) {
                 Expected Delivery
               </div>
               <p className="mt-1 font-medium text-slate-900">
-                {formatDateTime(delivery.expectedDeliveryAt)}
+                {formatDateTime(activeDelivery.expectedDeliveryAt)}
               </p>
             </div>
 
@@ -117,11 +124,11 @@ function DeliveryDetailsModal({ delivery, onClose }) {
                 Package
               </div>
               <p className="mt-1 font-medium text-slate-900">
-                {delivery.packageDescription || 'Standard parcel'}
+                {activeDelivery.packageDescription || 'Standard parcel'}
               </p>
-              {delivery.packageWeight && (
+              {activeDelivery.packageWeight && (
                 <p className="text-xs text-slate-500">
-                  Weight: {delivery.packageWeight} kg
+                  Weight: {activeDelivery.packageWeight} kg
                 </p>
               )}
             </div>
@@ -133,11 +140,11 @@ function DeliveryDetailsModal({ delivery, onClose }) {
               Delivery Address
             </div>
             <p className="mt-1 font-medium text-slate-900">
-              {delivery.deliveryAddress}
+              {activeDelivery.deliveryAddress}
             </p>
-            {delivery.pickupAddress && (
+            {activeDelivery.pickupAddress && (
               <p className="mt-1 text-xs text-slate-500">
-                Pickup: {delivery.pickupAddress}
+                Pickup: {activeDelivery.pickupAddress}
               </p>
             )}
           </div>

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Clock, RefreshCw, X } from 'lucide-react';
 import StatusBadge from '../../components/common/StatusBadge';
+import { useAnimatedItem } from '../../hooks/useAnimatedVisibility';
 import { getDeliveryAssignmentHistory } from '../../services/assignmentService';
 import { formatDateTime } from '../../utils/deliveryFormatters';
 
 function AssignmentHistoryModal({ delivery, onClose }) {
+  const { visibleItem: activeDelivery, isClosing } = useAnimatedItem(delivery, 150);
   const [history, setHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -50,18 +52,22 @@ function AssignmentHistoryModal({ delivery, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [delivery, onClose]);
 
-  if (!delivery) return null;
+  if (!activeDelivery) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="assignment-history-title"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
@@ -73,7 +79,7 @@ function AssignmentHistoryModal({ delivery, onClose }) {
               id="assignment-history-title"
               className="mt-0.5 text-lg font-semibold text-slate-900 tabular-nums"
             >
-              {delivery.trackingId}
+              {activeDelivery.trackingId}
             </h3>
           </div>
           <button

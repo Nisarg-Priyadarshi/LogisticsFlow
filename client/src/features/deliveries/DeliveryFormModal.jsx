@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { useAnimatedVisibility } from '../../hooks/useAnimatedVisibility';
 import {
   DELIVERY_PRIORITY_OPTIONS,
   toDateTimeLocalInput,
@@ -90,7 +91,9 @@ function DeliveryFormModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isSubmitting, onClose]);
 
-  if (!isOpen) return null;
+  const { shouldRender, isClosing } = useAnimatedVisibility(isOpen, 150);
+
+  if (!shouldRender) return null;
 
   const handleChange = (field) => (event) => {
     const value = event.target.value;
@@ -202,14 +205,18 @@ function DeliveryFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="delivery-form-title"
       onClick={() => !isSubmitting && onClose()}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

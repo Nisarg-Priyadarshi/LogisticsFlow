@@ -7,6 +7,8 @@ import {
 import ApiError from '../utils/ApiError.js';
 import { hashPassword } from '../utils/authUtils.js';
 import { DRIVER_AVAILABILITIES } from '../utils/constants.js';
+import { computeDriverGpsStatus } from '../utils/gpsStatus.js';
+import env from '../config/env.js';
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 const PHONE_REGEX = /^[+]?[\d\s()-]{7,20}$/;
@@ -110,6 +112,8 @@ const formatDriverRecord = (driver, activeAssignmentCount = 0) => {
     vehicleType: plain.vehicleType,
     vehicleNumber: plain.vehicleNumber,
     availability: plain.availability,
+    isLocationSharingEnabled: Boolean(plain.isLocationSharingEnabled),
+    gpsStatus: computeDriverGpsStatus(plain),
     currentLocation: plain.currentLocation || null,
     locationUpdatedAt: plain.locationUpdatedAt || null,
     activeAssignmentsCount: activeAssignmentCount,
@@ -454,6 +458,7 @@ export const updateAuthenticatedDriverLocation = async (userId, payload) => {
           coordinates,
         },
         locationUpdatedAt: now,
+        isLocationSharingEnabled: true,
       },
     },
     { new: true, runValidators: true }
@@ -461,16 +466,43 @@ export const updateAuthenticatedDriverLocation = async (userId, payload) => {
 
   return {
     driverId: updated._id.toString(),
+    isLocationSharingEnabled: true,
+    gpsStatus: computeDriverGpsStatus(updated, now),
     currentLocation: updated.currentLocation,
     locationUpdatedAt: updated.locationUpdatedAt,
   };
 };
 
+export const stopAuthenticatedDriverLocation = async (userId) => {
+  const driver = await getAuthenticatedDriverProfile(userId);
+
+  const updated = await Driver.findByIdAndUpdate(
+    driver._id,
+    {
+      $set: {
+        isLocationSharingEnabled: false,
+      },
+    },
+    { new: true }
+  );
+
+  return {
+    driverId: updated._id.toString(),
+    isLocationSharingEnabled: false,
+    gpsStatus: computeDriverGpsStatus(updated),
+    currentLocation: updated.currentLocation || null,
+    locationUpdatedAt: updated.locationUpdatedAt || null,
+  };
+};
+
 export const listDriverLocationsForMonitoring = async () => {
+  const now = new Date();
   const drivers = await Driver.find()
-    .select('vehicleType vehicleNumber availability currentLocation locationUpdatedAt userId')
+    .select(
+      'vehicleType vehicleNumber availability isLocationSharingEnabled currentLocation locationUpdatedAt userId'
+    )
     .populate('userId', 'name isActive')
-    .sort({ locationUpdatedAt: -1, createdAt: -1 })
+    .sort({ isLocationSharingEnabled: -1, locationUpdatedAt: -1, createdAt: -1 })
     .lean();
 
   const activeDrivers = drivers.filter((d) => d.userId?.isActive !== false);
@@ -518,14 +550,19 @@ export const listDriverLocationsForMonitoring = async () => {
     });
   }
 
-  return activeDrivers.map((d) => ({
-    _id: d._id.toString(),
-    name: d.userId?.name || 'Driver',
-    vehicleType: d.vehicleType,
-    vehicleNumber: d.vehicleNumber,
-    availability: d.availability,
-    currentLocation: d.currentLocation || null,
-    locationUpdatedAt: d.locationUpdatedAt || null,
-    activeDeliveries: deliveriesByDriver.get(d._id.toString()) || [],
-  }));
+  return {
+    staleThresholdMinutes: env.gpsStaleThresholdMinutes,
+    drivers: activeDrivers.map((d) => ({
+      _id: d._id.toString(),
+      name: d.userId?.name || 'Driver',
+      vehicleType: d.vehicleType,
+      vehicleNumber: d.vehicleNumber,
+      availability: d.availability,
+      isLocationSharingEnabled: Boolean(d.isLocationSharingEnabled),
+      gpsStatus: computeDriverGpsStatus(d, now),
+      currentLocation: d.currentLocation || null,
+      locationUpdatedAt: d.locationUpdatedAt || null,
+      activeDeliveries: deliveriesByDriver.get(d._id.toString()) || [],
+    })),
+  };
 };

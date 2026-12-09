@@ -43,9 +43,10 @@ function TrackingTimeline({ currentStatus, timeline = [] }) {
             return (
               <div
                 key={step.key}
-                className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs ${
+                style={{ animationDelay: `${index * 45}ms` }}
+                className={`lf-card-enter flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs transition-all duration-200 ${
                   isCurrent
-                    ? 'border-blue-300 bg-blue-50 font-semibold text-blue-800'
+                    ? 'lf-active-halo border-blue-300 bg-blue-50 font-semibold text-blue-800 shadow-xs'
                     : isReached
                     ? 'border-emerald-200 bg-emerald-50/70 font-medium text-emerald-800'
                     : 'border-slate-200 bg-white text-slate-400'
@@ -54,7 +55,7 @@ function TrackingTimeline({ currentStatus, timeline = [] }) {
                 {isReached ? (
                   <CheckCircle2
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      isCurrent ? 'text-blue-600' : 'text-emerald-600'
+                      isCurrent ? 'lf-live-pulse text-blue-600' : 'text-emerald-600'
                     }`}
                   />
                 ) : (
@@ -82,29 +83,40 @@ function TrackingTimeline({ currentStatus, timeline = [] }) {
           </div>
         ) : (
           <ol className="relative ml-2 space-y-4 border-l-2 border-slate-200 pl-5">
-            {timeline.map((entry) => {
+            {timeline.map((entry, idx) => {
               const isFailed = entry.newStatus === 'failed';
+              const isLatest = idx === timeline.length - 1;
               return (
-                <li key={entry._id} className="relative">
+                <li
+                  key={entry._id}
+                  style={{ animationDelay: `${Math.min(idx, 6) * 40}ms` }}
+                  className="lf-card-enter relative"
+                >
                   <span
                     className={`absolute -left-[27px] top-1 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white ${
                       isFailed
                         ? 'bg-rose-500 text-white'
+                        : isLatest
+                        ? 'lf-active-halo bg-blue-600 text-white'
                         : 'bg-blue-600 text-white'
                     }`}
                   >
                     {isFailed ? (
                       <XCircle className="h-2.5 w-2.5" />
                     ) : (
-                      <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full bg-white ${
+                          isLatest ? 'lf-live-pulse' : ''
+                        }`}
+                      />
                     )}
                   </span>
 
                   <div
-                    className={`rounded-xl border p-3.5 text-xs ${
+                    className={`rounded-xl border p-3.5 text-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${
                       isFailed
-                        ? 'border-rose-200 bg-rose-50/50'
-                        : 'border-slate-200 bg-white'
+                        ? 'border-rose-200 bg-rose-50/50 hover:border-rose-300'
+                        : 'border-slate-200 bg-white hover:border-blue-200/80'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">

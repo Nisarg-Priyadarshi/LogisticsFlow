@@ -39,7 +39,7 @@ function RecentDeliveriesTable({
   return (
     <section
       aria-label="Recent deliveries"
-      className="rounded-xl border border-slate-200 bg-white shadow-xs"
+      className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white shadow-xs"
     >
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 border-b border-slate-200 p-5 lg:flex-row lg:items-center lg:justify-between">

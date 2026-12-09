@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AlertCircle, Trash2, X } from 'lucide-react';
+import { useAnimatedItem } from '../../hooks/useAnimatedVisibility';
 
 function DeleteDeliveryModal({
   delivery,
@@ -8,6 +9,8 @@ function DeleteDeliveryModal({
   isDeleting = false,
   error = '',
 }) {
+  const { visibleItem: activeDelivery, isClosing } = useAnimatedItem(delivery, 150);
+
   useEffect(() => {
     if (!delivery) return undefined;
     const handleKeyDown = (event) => {
@@ -19,18 +22,22 @@ function DeleteDeliveryModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [delivery, isDeleting, onClose]);
 
-  if (!delivery) return null;
+  if (!activeDelivery) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-delivery-title"
       onClick={() => !isDeleting && onClose()}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
@@ -46,7 +53,7 @@ function DeleteDeliveryModal({
                 Delete Delivery
               </h3>
               <p className="text-xs text-slate-500 tabular-nums">
-                {delivery.trackingId}
+                {activeDelivery.trackingId}
               </p>
             </div>
           </div>
@@ -66,7 +73,7 @@ function DeleteDeliveryModal({
           <p>
             Are you sure you want to delete the delivery for{' '}
             <span className="font-semibold text-slate-900">
-              {delivery.customerName}
+              {activeDelivery.customerName}
             </span>
             ?
           </p>
@@ -97,7 +104,7 @@ function DeleteDeliveryModal({
           </button>
           <button
             type="button"
-            onClick={() => onConfirm(delivery)}
+            onClick={() => onConfirm(activeDelivery)}
             disabled={isDeleting}
             className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
           >

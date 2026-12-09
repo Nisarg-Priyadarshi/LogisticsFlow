@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -31,6 +32,8 @@ const STATUS_TABS = [
 ];
 
 function FailedIntelligencePage() {
+  const outletContext = useOutletContext();
+  const globalSearch = outletContext?.globalSearch || '';
   const [deliveries, setDeliveries] = useState([]);
   const [counts, setCounts] = useState({ failed: 0, returned: 0 });
   const [availableDrivers, setAvailableDrivers] = useState([]);
@@ -53,12 +56,14 @@ function FailedIntelligencePage() {
 
   const [historyDelivery, setHistoryDelivery] = useState(null);
 
+  const effectiveSearch = (searchInput || globalSearch).trim();
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
+      setDebouncedSearch(effectiveSearch);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [effectiveSearch]);
 
   const fetchRecoveryData = useCallback(async () => {
     setIsLoading(true);
@@ -161,7 +166,7 @@ function FailedIntelligencePage() {
 
       {/* Summary Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-medium uppercase tracking-wider text-rose-600">
             Failed Awaiting Recovery
           </p>
@@ -169,7 +174,10 @@ function FailedIntelligencePage() {
             {counts.failed}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div
+          style={{ animationDelay: '55ms' }}
+          className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+        >
           <p className="text-xs font-medium uppercase tracking-wider text-purple-600">
             Returned to Hub
           </p>
@@ -177,7 +185,10 @@ function FailedIntelligencePage() {
             {counts.returned}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div
+          style={{ animationDelay: '110ms' }}
+          className="lf-card-enter lf-surface-hover rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+        >
           <p className="text-xs font-medium uppercase tracking-wider text-emerald-600">
             Available Drivers for Retry
           </p>
@@ -217,7 +228,7 @@ function FailedIntelligencePage() {
       )}
 
       {/* Main Card */}
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section className="lf-card-enter rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

@@ -10,9 +10,12 @@ import {
   X,
 } from 'lucide-react';
 import AvailabilityBadge from '../../components/common/AvailabilityBadge';
+import { useAnimatedItem } from '../../hooks/useAnimatedVisibility';
 import { formatDateTime } from '../../utils/deliveryFormatters';
 
 function DriverDetailsModal({ driver, onClose }) {
+  const { visibleItem: activeDriver, isClosing } = useAnimatedItem(driver, 150);
+
   useEffect(() => {
     if (!driver) return undefined;
     const handleKeyDown = (event) => {
@@ -24,18 +27,22 @@ function DriverDetailsModal({ driver, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [driver, onClose]);
 
-  if (!driver) return null;
+  if (!activeDriver) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="driver-detail-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
@@ -46,9 +53,9 @@ function DriverDetailsModal({ driver, onClose }) {
                 id="driver-detail-title"
                 className="text-lg font-semibold text-slate-900"
               >
-                {driver.name}
+                {activeDriver.name}
               </h3>
-              <AvailabilityBadge availability={driver.availability} />
+              <AvailabilityBadge availability={activeDriver.availability} />
             </div>
           </div>
 
@@ -70,7 +77,7 @@ function DriverDetailsModal({ driver, onClose }) {
                 Email
               </div>
               <p className="mt-1 truncate font-medium text-slate-900">
-                {driver.email}
+                {activeDriver.email}
               </p>
             </div>
 
@@ -79,7 +86,7 @@ function DriverDetailsModal({ driver, onClose }) {
                 <Phone className="h-3.5 w-3.5" />
                 Phone
               </div>
-              <p className="mt-1 font-medium text-slate-900">{driver.phone}</p>
+              <p className="mt-1 font-medium text-slate-900">{activeDriver.phone}</p>
             </div>
 
             <div className="rounded-lg border border-slate-100 p-3">
@@ -88,7 +95,7 @@ function DriverDetailsModal({ driver, onClose }) {
                 License Number
               </div>
               <p className="mt-1 font-semibold text-slate-900 tabular-nums">
-                {driver.licenseNumber}
+                {activeDriver.licenseNumber}
               </p>
             </div>
 
@@ -98,7 +105,7 @@ function DriverDetailsModal({ driver, onClose }) {
                 Vehicle
               </div>
               <p className="mt-1 font-medium text-slate-900">
-                {driver.vehicleType} · {driver.vehicleNumber}
+                {activeDriver.vehicleType} · {activeDriver.vehicleNumber}
               </p>
             </div>
 
@@ -108,7 +115,7 @@ function DriverDetailsModal({ driver, onClose }) {
                 Account Status
               </div>
               <p className="mt-1 font-medium text-slate-900">
-                {driver.isActive ? 'Active' : 'Inactive'}
+                {activeDriver.isActive ? 'Active' : 'Inactive'}
               </p>
             </div>
 
@@ -118,14 +125,14 @@ function DriverDetailsModal({ driver, onClose }) {
                 Active Assignments
               </div>
               <p className="mt-1 font-semibold text-slate-900 tabular-nums">
-                {driver.activeAssignmentsCount ?? 0}
+                {activeDriver.activeAssignmentsCount ?? 0}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
             <Calendar className="h-3.5 w-3.5" />
-            Joined {formatDateTime(driver.createdAt)}
+            Joined {formatDateTime(activeDriver.createdAt)}
           </div>
         </div>
 

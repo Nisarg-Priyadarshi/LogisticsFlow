@@ -14,6 +14,10 @@ import {
   DELIVERY_PRIORITIES,
   DELIVERY_STATUSES,
 } from '../utils/constants.js';
+import {
+  notifyAssignedDriverForDelivery,
+  notifyOperationsUsers,
+} from './notificationService.js';
 
 const TERMINAL_STATUSES = ['delivered', 'returned', 'cancelled'];
 const PHONE_REGEX = /^[+]?[\d\s()-]{7,20}$/;
@@ -189,6 +193,7 @@ const attachAssignedDrivers = async (deliveries) => {
     delete plain.otpExpiresAt;
     delete plain.otpAttempts;
     delete plain.otpResendCount;
+    delete plain.otpLastSentAt;
     return {
       ...plain,
       assignedDriver: driverMap.get(plain._id.toString()) || null,
@@ -471,7 +476,7 @@ export const updateDeliveryRecord = async (deliveryId, payload, user) => {
   await delivery.save();
 
   if (statusChanged) {
-    await StatusHistory.create({
+    const historyEntry = await StatusHistory.create({
       deliveryId: delivery._id,
       previousStatus,
       newStatus: delivery.status,
@@ -481,6 +486,39 @@ export const updateDeliveryRecord = async (deliveryId, payload, user) => {
           ? payload.statusNote.trim().slice(0, 500)
           : `Status updated from ${previousStatus} to ${delivery.status}`,
       timestamp: new Date(),
+    });
+
+    await notifyAssignedDriverForDelivery({
+      deliveryId: delivery._id,
+      title: 'Assigned Delivery Status Updated',
+      message: `Delivery ${delivery.trackingId} status updated from ${previousStatus} to ${delivery.status}.`,
+      type: 'delivery_status_updated',
+      eventKey: `del-status:${historyEntry._id}`,
+      excludeUserId: user._id,
+    });
+
+    if (['failed', 'returned', 'cancelled'].includes(delivery.status)) {
+      const opsType =
+        delivery.status === 'failed'
+          ? 'delivery_failed'
+          : delivery.status === 'returned'
+            ? 'delivery_returned'
+            : 'delivery_status_updated';
+      await notifyOperationsUsers({
+        title: `Delivery ${delivery.status.charAt(0).toUpperCase() + delivery.status.slice(1)}`,
+        message: `Delivery ${delivery.trackingId} was updated to ${delivery.status} by ${user.name}.`,
+        type: opsType,
+        relatedDeliveryId: delivery._id,
+        eventKey: `del-ops:${historyEntry._id}`,
+      });
+    }
+  } else {
+    await notifyAssignedDriverForDelivery({
+      deliveryId: delivery._id,
+      title: 'Assigned Delivery Details Updated',
+      message: `Delivery ${delivery.trackingId} details (${delivery.deliveryAddress}) were updated by ${user.name}.`,
+      type: 'delivery_status_updated',
+      excludeUserId: user._id,
     });
   }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, ClipboardList, X } from 'lucide-react';
+import { useAnimatedVisibility } from '../../hooks/useAnimatedVisibility';
 import { formatDateTime } from '../../utils/deliveryFormatters';
 
 function AssignDeliveryModal({
@@ -36,7 +37,9 @@ function AssignDeliveryModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isSubmitting, onClose]);
 
-  if (!isOpen) return null;
+  const { shouldRender, isClosing } = useAnimatedVisibility(isOpen, 150);
+
+  if (!shouldRender) return null;
 
   const selectedDelivery = pendingDeliveries.find((d) => d._id === deliveryId);
 
@@ -58,14 +61,18 @@ function AssignDeliveryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] ${
+        isClosing ? 'lf-backdrop-exit' : 'lf-backdrop-enter'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="assign-delivery-title"
       onClick={() => !isSubmitting && onClose()}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl"
+        className={`w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl ${
+          isClosing ? 'lf-modal-exit' : 'lf-modal-enter'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
