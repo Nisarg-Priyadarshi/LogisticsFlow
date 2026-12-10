@@ -10,7 +10,7 @@ export const requestOtp = async (req, res, next) => {
     const result = await requestDeliveryOtp(req.params.deliveryId, req.user);
     return sendSuccess(res, {
       statusCode: 200,
-      message: 'Delivery OTP generated and sent to customer.',
+      message: 'Delivery OTP generated and emailed to customer.',
       data: result,
     });
   } catch (error) {
@@ -23,7 +23,7 @@ export const resendOtp = async (req, res, next) => {
     const result = await resendDeliveryOtp(req.params.deliveryId, req.user);
     return sendSuccess(res, {
       statusCode: 200,
-      message: 'New delivery OTP generated and sent to customer.',
+      message: 'New delivery OTP generated and emailed to customer.',
       data: result,
     });
   } catch (error) {

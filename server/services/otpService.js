@@ -15,6 +15,7 @@ import { notifyOperationsUsers } from './notificationService.js';
 import ApiError from '../utils/ApiError.js';
 import {
   buildSafeOtpState,
+  isValidEmailAddress,
   MAX_OTP_ATTEMPTS,
   MAX_OTP_RESENDS,
   OTP_EXPIRY_MS,
@@ -74,6 +75,13 @@ const issueOtpInternal = async ({ deliveryId, user, isResend }) => {
     );
   }
 
+  if (!isValidEmailAddress(delivery.customerEmail)) {
+    throw new ApiError(
+      400,
+      'Customer email is missing or invalid. Please ask an admin or manager to add a valid customer email before requesting an OTP.'
+    );
+  }
+
   const now = new Date();
   const hasBeenSentBefore = Boolean(delivery.otpLastSentAt);
 
@@ -102,6 +110,12 @@ const issueOtpInternal = async ({ deliveryId, user, isResend }) => {
       );
     }
   }
+
+  const previousSnapshot = {
+    otpAttempts: delivery.otpAttempts || 0,
+    otpResendCount: delivery.otpResendCount || 0,
+    otpLastSentAt: delivery.otpLastSentAt || null,
+  };
 
   const otp = generateSecureSixDigitOtp();
   const otpHash = await bcrypt.hash(otp, OTP_SALT_ROUNDS);
@@ -144,13 +158,30 @@ const issueOtpInternal = async ({ deliveryId, user, isResend }) => {
     );
   }
 
-  await sendDeliveryOtp({
-    recipientPhone: updated.customerPhone,
-    recipientName: updated.customerName,
-    trackingId: updated.trackingId,
-    otp,
-    expiresInMinutes: 5,
-  });
+  try {
+    await sendDeliveryOtp({
+      recipientEmail: updated.customerEmail,
+      recipientName: updated.customerName,
+      trackingId: updated.trackingId,
+      otp,
+      expiresInMinutes: 5,
+    });
+  } catch (error) {
+    // Roll back undelivered OTP so no unverified active OTP remains and cooldown/resend counters stay accurate
+    await Delivery.findOneAndUpdate(
+      { _id: updated._id, otpHash },
+      {
+        $set: {
+          otpHash: null,
+          otpExpiresAt: null,
+          otpAttempts: previousSnapshot.otpAttempts,
+          otpResendCount: previousSnapshot.otpResendCount,
+          otpLastSentAt: previousSnapshot.otpLastSentAt,
+        },
+      }
+    );
+    throw error;
+  }
 
   return {
     trackingId: updated.trackingId,

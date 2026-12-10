@@ -1,7 +1,8 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Truck, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import { useAnimatedVisibility } from '../../hooks/useAnimatedVisibility';
 import {
   getDefaultDashboardPath,
@@ -11,7 +12,7 @@ import {
 const SidebarNavList = memo(function SidebarNavList({
   collapsed,
   navigationSections,
-  onCloseMobile,
+  onNavigateLink,
 }) {
   const location = useLocation();
   const navRef = useRef(null);
@@ -99,7 +100,7 @@ const SidebarNavList = memo(function SidebarNavList({
                   <NavLink
                     to={item.path}
                     end={item.path === '/' || item.path === '/driver'}
-                    onClick={onCloseMobile}
+                    onClick={onNavigateLink}
                     title={collapsed ? item.name : undefined}
                     className={({ isActive }) =>
                       `group relative flex h-10 items-center rounded-lg px-4 text-sm font-medium transition-[color,background-color,transform] duration-150 ${
@@ -146,8 +147,11 @@ const SidebarNavList = memo(function SidebarNavList({
 const SidebarPanelContent = memo(function SidebarPanelContent({
   collapsed,
   homePath,
+  appName,
+  companyName,
   navigationSections,
   onCloseMobile,
+  onNavigateLink,
   onToggleCollapse,
 }) {
   return (
@@ -156,7 +160,7 @@ const SidebarPanelContent = memo(function SidebarPanelContent({
       <div className="flex h-16 shrink-0 items-center justify-between overflow-hidden border-b border-slate-800/80 px-4">
         <NavLink
           to={homePath}
-          onClick={onCloseMobile}
+          onClick={onNavigateLink}
           className={`group flex min-w-0 items-center overflow-hidden ${
             collapsed ? 'gap-0 pl-0.5' : 'gap-3'
           }`}
@@ -170,10 +174,10 @@ const SidebarPanelContent = memo(function SidebarPanelContent({
             }`}
           >
             <span className="block truncate text-sm font-bold tracking-tight text-white">
-              LogisticsFlow
+              {appName}
             </span>
             <span className="block truncate text-[11px] font-medium text-slate-400">
-              Last-Mile Control
+              {companyName}
             </span>
           </div>
         </NavLink>
@@ -192,7 +196,7 @@ const SidebarPanelContent = memo(function SidebarPanelContent({
       <SidebarNavList
         collapsed={collapsed}
         navigationSections={navigationSections}
-        onCloseMobile={onCloseMobile}
+        onNavigateLink={onNavigateLink}
       />
 
       {/* Desktop collapse toggle */}
@@ -226,6 +230,7 @@ function Sidebar({
   onCloseMobile,
 }) {
   const { user } = useAuth();
+  const { generalSettings, confirmLeaveUnsaved } = useSettings();
   const navigationSections = useMemo(
     () => getNavigationSectionsForRole(user?.role),
     [user?.role]
@@ -236,6 +241,20 @@ function Sidebar({
   );
   const { shouldRender: showMobileDrawer, isClosing: isClosingMobile } =
     useAnimatedVisibility(isMobileOpen, 180);
+
+  const handleNavigateLink = useCallback(
+    (event) => {
+      if (!confirmLeaveUnsaved()) {
+        event.preventDefault();
+        return;
+      }
+      onCloseMobile();
+    },
+    [confirmLeaveUnsaved, onCloseMobile]
+  );
+
+  const appName = generalSettings?.appName || 'LogisticsFlow';
+  const companyName = generalSettings?.companyName || 'Last-Mile Control';
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -260,8 +279,11 @@ function Sidebar({
           <SidebarPanelContent
             collapsed={isCollapsed}
             homePath={homePath}
+            appName={appName}
+            companyName={companyName}
             navigationSections={navigationSections}
             onCloseMobile={onCloseMobile}
+            onNavigateLink={handleNavigateLink}
             onToggleCollapse={onToggleCollapse}
           />
         </div>
@@ -288,8 +310,11 @@ function Sidebar({
             <SidebarPanelContent
               collapsed={false}
               homePath={homePath}
+              appName={appName}
+              companyName={companyName}
               navigationSections={navigationSections}
               onCloseMobile={onCloseMobile}
+              onNavigateLink={handleNavigateLink}
               onToggleCollapse={onToggleCollapse}
             />
           </aside>

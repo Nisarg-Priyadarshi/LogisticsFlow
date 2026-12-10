@@ -17,6 +17,14 @@ const env = {
   authCookieName: 'logisticsflow_token',
   gpsStaleThresholdMinutes: gpsStaleMinutes,
   gpsStaleThresholdMs: gpsStaleMinutes * 60 * 1000,
+  smtp: {
+    host: (process.env.SMTP_HOST || 'smtp.gmail.com').trim(),
+    port: Number(process.env.SMTP_PORT) || 587,
+    secure: process.env.SMTP_SECURE === 'true',
+    user: (process.env.SMTP_USER || '').trim(),
+    pass: (process.env.SMTP_PASS || '').trim(),
+    from: (process.env.SMTP_FROM || process.env.SMTP_USER || '').trim(),
+  },
 };
 
 export default env;

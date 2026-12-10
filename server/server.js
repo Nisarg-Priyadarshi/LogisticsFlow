@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import app from './app.js';
 import env from './config/env.js';
 import { connectDB } from './config/db.js';
+import { verifySmtpConnection } from './services/emailService.js';
 import './models/index.js';
 
 const startServer = async () => {
@@ -10,6 +11,7 @@ const startServer = async () => {
 
     const server = app.listen(env.port, () => {
       console.log(`LogisticsFlow server running on http://localhost:${env.port}`);
+      verifySmtpConnection({ silentIfUnconfigured: true });
     });
 
     const shutdown = async (signal) => {

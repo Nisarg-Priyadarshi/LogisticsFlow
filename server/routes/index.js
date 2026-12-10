@@ -10,6 +10,7 @@ import trackingRoutes from './trackingRoutes.js';
 import failedDeliveryRoutes from './failedDeliveryRoutes.js';
 import analyticsRoutes from './analyticsRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
+import settingsRoutes from './settingsRoutes.js';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use('/tracking', trackingRoutes);
 router.use('/failed-deliveries', failedDeliveryRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/settings', settingsRoutes);
 
 export default router;

@@ -38,6 +38,26 @@ export const verifyAuthToken = (token) => {
   return jwt.verify(token, env.jwtSecret);
 };
 
+export const normalizeUserPreferences = (preferences = {}) => {
+  const appearance = preferences?.appearance || {};
+  const notifications = preferences?.notifications || {};
+
+  return {
+    appearance: {
+      theme: appearance.theme === 'dark' ? 'dark' : 'light',
+      sidebarCollapsed: Boolean(appearance.sidebarCollapsed),
+    },
+    notifications: {
+      newAssignments: notifications.newAssignments !== false,
+      assignmentResponses: notifications.assignmentResponses !== false,
+      deliveryStatusUpdates: notifications.deliveryStatusUpdates !== false,
+      failedDeliveries: notifications.failedDeliveries !== false,
+      successfulDeliveries: notifications.successfulDeliveries !== false,
+      returnedDeliveries: notifications.returnedDeliveries !== false,
+    },
+  };
+};
+
 export const sanitizeUser = (user) => {
   if (!user) return null;
 
@@ -48,6 +68,7 @@ export const sanitizeUser = (user) => {
     role: user.role,
     phone: user.phone,
     isActive: user.isActive,
+    preferences: normalizeUserPreferences(user.preferences),
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

@@ -43,6 +43,30 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    preferences: {
+      appearance: {
+        theme: {
+          type: String,
+          enum: {
+            values: ['light', 'dark'],
+            message: 'Theme must be light or dark',
+          },
+          default: 'light',
+        },
+        sidebarCollapsed: {
+          type: Boolean,
+          default: false,
+        },
+      },
+      notifications: {
+        newAssignments: { type: Boolean, default: true },
+        assignmentResponses: { type: Boolean, default: true },
+        deliveryStatusUpdates: { type: Boolean, default: true },
+        failedDeliveries: { type: Boolean, default: true },
+        successfulDeliveries: { type: Boolean, default: true },
+        returnedDeliveries: { type: Boolean, default: true },
+      },
+    },
   },
   {
     timestamps: true,

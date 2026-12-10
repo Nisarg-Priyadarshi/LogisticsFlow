@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import { useAnimatedVisibility } from '../../hooks/useAnimatedVisibility';
 import { ROLE_LABELS, ROLES } from '../../utils/navigation';
 import NotificationBell from '../../features/notifications/NotificationBell';
@@ -29,6 +30,7 @@ function Topbar({
   onSearchChange,
 }) {
   const { user, logout } = useAuth();
+  const { generalSettings, confirmLeaveUnsaved } = useSettings();
   const navigate = useNavigate();
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
@@ -54,6 +56,7 @@ function Topbar({
   }, []);
 
   const handleLogout = async () => {
+    if (!confirmLeaveUnsaved()) return;
     setIsLoggingOut(true);
     try {
       await logout();
@@ -62,6 +65,14 @@ function Topbar({
     } finally {
       setIsLoggingOut(false);
     }
+  };
+
+  const handleNavLinkClick = (event) => {
+    if (!confirmLeaveUnsaved()) {
+      event.preventDefault();
+      return;
+    }
+    setIsProfileOpen(false);
   };
 
   const userName = user?.name || 'User';
@@ -84,7 +95,7 @@ function Topbar({
 
         <div className="min-w-0">
           <div className="hidden items-center gap-1.5 text-xs text-slate-400 sm:flex">
-            <span>LogisticsFlow</span>
+            <span>{generalSettings?.appName || 'LogisticsFlow'}</span>
             <span>/</span>
             <span>{sectionLabel}</span>
           </div>
@@ -176,26 +187,26 @@ function Topbar({
                 </span>
               </div>
 
-              {user?.role === ROLES.ADMIN && (
-                <div className="border-b border-slate-100 py-1">
+              <div className="border-b border-slate-100 py-1">
+                {user?.role === ROLES.ADMIN && (
                   <Link
                     to="/users"
-                    onClick={() => setIsProfileOpen(false)}
+                    onClick={handleNavLinkClick}
                     className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
                     <Users className="h-3.5 w-3.5 text-slate-400" />
                     User Management
                   </Link>
-                  <Link
-                    to="/settings"
-                    onClick={() => setIsProfileOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    <Settings className="h-3.5 w-3.5 text-slate-400" />
-                    Workspace Settings
-                  </Link>
-                </div>
-              )}
+                )}
+                <Link
+                  to="/settings"
+                  onClick={handleNavLinkClick}
+                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <Settings className="h-3.5 w-3.5 text-slate-400" />
+                  Settings
+                </Link>
+              </div>
 
               <div className="pt-1">
                 <button

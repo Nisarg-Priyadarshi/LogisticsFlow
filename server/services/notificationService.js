@@ -34,6 +34,23 @@ const formatNotification = (doc) => {
   };
 };
 
+const NOTIFICATION_TYPE_TO_PREF_KEY = {
+  assignment_assigned: 'newAssignments',
+  delivery_reassigned: 'newAssignments',
+  assignment_accepted: 'assignmentResponses',
+  assignment_declined: 'assignmentResponses',
+  delivery_status_updated: 'deliveryStatusUpdates',
+  delivery_failed: 'failedDeliveries',
+  delivery_completed: 'successfulDeliveries',
+  delivery_returned: 'returnedDeliveries',
+};
+
+const isNotificationEnabledForUser = (userDoc, notificationType) => {
+  const prefKey = NOTIFICATION_TYPE_TO_PREF_KEY[notificationType];
+  if (!prefKey) return true;
+  return userDoc?.preferences?.notifications?.[prefKey] !== false;
+};
+
 const insertNotificationsSafe = async (docs) => {
   if (!docs.length) return;
   try {
@@ -67,10 +84,15 @@ export const notifyOperationsUsers = async ({
       filter._id = { $ne: excludeUserId };
     }
 
-    const recipients = await User.find(filter).select('_id').lean();
-    if (!recipients.length) return;
+    const recipients = await User.find(filter)
+      .select('_id preferences.notifications')
+      .lean();
+    const enabledRecipients = recipients.filter((recipient) =>
+      isNotificationEnabledForUser(recipient, type)
+    );
+    if (!enabledRecipients.length) return;
 
-    const docs = recipients.map((recipient) => ({
+    const docs = enabledRecipients.map((recipient) => ({
       recipient: recipient._id,
       title: String(title).slice(0, 140),
       message: String(message).slice(0, 500),
@@ -94,22 +116,38 @@ export const notifyDriverNewAssignment = async ({
 }) => {
   if (!driverUserId || !delivery) return;
   const type = isReassignment ? 'delivery_reassigned' : 'assignment_assigned';
-  const title = isReassignment
-    ? 'Delivery Reassigned to You'
-    : 'New Delivery Assigned';
-  const message = `Tracking ${delivery.trackingId} for ${delivery.customerName} (${delivery.deliveryAddress}) has been ${isReassignment ? 'reassigned' : 'assigned'} to you.`;
 
-  await insertNotificationsSafe([
-    {
-      recipient: driverUserId,
-      title: title.slice(0, 140),
-      message: message.slice(0, 500),
-      type,
-      relatedDeliveryId: delivery._id,
-      isRead: false,
-      eventKey: assignmentId ? `asg:${assignmentId}` : undefined,
-    },
-  ]);
+  try {
+    const driverUser = await User.findById(driverUserId)
+      .select('_id isActive preferences.notifications')
+      .lean();
+    if (
+      !driverUser ||
+      driverUser.isActive === false ||
+      !isNotificationEnabledForUser(driverUser, type)
+    ) {
+      return;
+    }
+
+    const title = isReassignment
+      ? 'Delivery Reassigned to You'
+      : 'New Delivery Assigned';
+    const message = `Tracking ${delivery.trackingId} for ${delivery.customerName} (${delivery.deliveryAddress}) has been ${isReassignment ? 'reassigned' : 'assigned'} to you.`;
+
+    await insertNotificationsSafe([
+      {
+        recipient: driverUserId,
+        title: title.slice(0, 140),
+        message: message.slice(0, 500),
+        type,
+        relatedDeliveryId: delivery._id,
+        isRead: false,
+        eventKey: assignmentId ? `asg:${assignmentId}` : undefined,
+      },
+    ]);
+  } catch (error) {
+    console.error('notifyDriverNewAssignment warning:', error?.message || error);
+  }
 };
 
 export const notifyAssignedDriverForDelivery = async ({
@@ -130,12 +168,21 @@ export const notifyAssignedDriverForDelivery = async ({
       .populate({
         path: 'driverId',
         select: 'userId',
-        populate: { path: 'userId', select: '_id isActive' },
+        populate: {
+          path: 'userId',
+          select: '_id isActive preferences.notifications',
+        },
       })
       .lean();
 
     const driverUser = activeAssignment?.driverId?.userId;
-    if (!driverUser?._id || driverUser.isActive === false) return;
+    if (
+      !driverUser?._id ||
+      driverUser.isActive === false ||
+      !isNotificationEnabledForUser(driverUser, type)
+    ) {
+      return;
+    }
     if (
       excludeUserId &&
       driverUser._id.toString() === excludeUserId.toString()

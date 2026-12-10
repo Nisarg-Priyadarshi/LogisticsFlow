@@ -9,7 +9,11 @@ import {
 } from './driverAccessService.js';
 import ApiError from '../utils/ApiError.js';
 import { DELIVERY_STATUSES } from '../utils/constants.js';
-import { buildSafeOtpState } from '../utils/otpState.js';
+import {
+  buildSafeOtpState,
+  isValidEmailAddress,
+  maskEmailAddress,
+} from '../utils/otpState.js';
 import { computeDriverGpsStatus } from '../utils/gpsStatus.js';
 import {
   notifyAssignedDriverForDelivery,
@@ -17,7 +21,7 @@ import {
 } from './notificationService.js';
 
 const DELIVERY_PUBLIC_FIELDS =
-  'trackingId customerName customerPhone pickupAddress pickupLocation deliveryAddress deliveryLocation packageDescription packageWeight priority status expectedDeliveryAt deliveredAt otpVerified otpVerifiedAt createdBy createdAt updatedAt';
+  'trackingId customerName customerPhone customerEmail pickupAddress pickupLocation deliveryAddress deliveryLocation packageDescription packageWeight priority status expectedDeliveryAt deliveredAt otpVerified otpVerifiedAt createdBy createdAt updatedAt';
 
 const DRIVER_ALLOWED_TRANSITIONS = {
   accepted: ['picked_up', 'failed'],
@@ -36,7 +40,7 @@ const MANAGER_ALLOWED_TRANSITIONS = {
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const attachTrackingMetadata = async (deliveries) => {
+const attachTrackingMetadata = async (deliveries, viewerRole = 'admin') => {
   if (!deliveries.length) return [];
 
   const deliveryIds = deliveries.map((d) => d._id);
@@ -112,8 +116,16 @@ const attachTrackingMetadata = async (deliveries) => {
     delete plain.otpLastSentAt;
 
     const idKey = plain._id.toString();
+    const hasCustomerEmail = isValidEmailAddress(plain.customerEmail);
+    const maskedCustomerEmail = maskEmailAddress(plain.customerEmail);
+    if (viewerRole === 'driver') {
+      delete plain.customerEmail;
+    }
+
     return {
       ...plain,
+      hasCustomerEmail,
+      maskedCustomerEmail,
       assignedDriver: driverMap.get(idKey) || null,
       latestStatusUpdate: latestMap.get(idKey) || null,
     };
@@ -165,7 +177,7 @@ export const listTrackedDeliveriesForUser = async (user, query = {}) => {
       .limit(limit),
   ]);
 
-  const deliveries = await attachTrackingMetadata(rawDeliveries);
+  const deliveries = await attachTrackingMetadata(rawDeliveries, user.role);
 
   return {
     deliveries,
@@ -189,7 +201,7 @@ export const getTrackingDetailForUser = async (deliveryId, user) => {
     throw new ApiError(404, 'Delivery not found.');
   }
 
-  const [enriched] = await attachTrackingMetadata([delivery]);
+  const [enriched] = await attachTrackingMetadata([delivery], user.role);
 
   const timeline = await StatusHistory.find({ deliveryId })
     .populate('updatedBy', 'name email role')
@@ -200,7 +212,7 @@ export const getTrackingDetailForUser = async (deliveryId, user) => {
   if (user.role === 'driver' && enriched.status === 'in_transit') {
     const rawOtpMeta = await Delivery.findById(deliveryId)
       .select(
-        'status +otpHash +otpExpiresAt +otpAttempts +otpResendCount +otpLastSentAt'
+        'status customerEmail +otpHash +otpExpiresAt +otpAttempts +otpResendCount +otpLastSentAt'
       )
       .lean();
     otpState = buildSafeOtpState(rawOtpMeta);

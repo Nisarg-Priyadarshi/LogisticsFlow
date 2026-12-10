@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Calendar,
   Clock,
+  Mail,
   MapPin,
   Package,
   Phone,
@@ -143,6 +144,14 @@ function DeliveryDetailsModal({ deliverySummary, onClose }) {
               <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
                 <Phone className="h-3 w-3 text-slate-400" />
                 {detail.customerPhone}
+              </p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
+                <Mail className="h-3 w-3 text-slate-400" />
+                {detail.customerEmail || (
+                  <span className="text-amber-700">
+                    No email set (required for OTP)
+                  </span>
+                )}
               </p>
             </div>
 

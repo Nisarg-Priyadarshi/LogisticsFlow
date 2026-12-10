@@ -7,6 +7,7 @@ import {
 } from '../../utils/deliveryFormatters';
 
 const PHONE_REGEX = /^[+]?[\d\s()-]{7,20}$/;
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
 const buildInitialForm = (delivery) => {
   if (!delivery) {
@@ -14,6 +15,7 @@ const buildInitialForm = (delivery) => {
     return {
       customerName: '',
       customerPhone: '',
+      customerEmail: '',
       pickupAddress: '',
       pickupLat: '',
       pickupLng: '',
@@ -30,6 +32,7 @@ const buildInitialForm = (delivery) => {
   return {
     customerName: delivery.customerName || '',
     customerPhone: delivery.customerPhone || '',
+    customerEmail: delivery.customerEmail || '',
     pickupAddress: delivery.pickupAddress || '',
     pickupLat:
       delivery.pickupLocation?.coordinates?.[1] !== undefined
@@ -140,6 +143,15 @@ function DeliveryFormModal({
       errors.customerPhone = 'Enter a valid phone number (7–15 digits).';
     }
 
+    const email = form.customerEmail.trim();
+    const hadInitialEmail = Boolean(initialDelivery?.customerEmail);
+    if ((mode === 'create' || hadInitialEmail) && !email) {
+      errors.customerEmail =
+        'Customer email is required for email OTP delivery verification.';
+    } else if (email && !EMAIL_REGEX.test(email)) {
+      errors.customerEmail = 'Enter a valid customer email address.';
+    }
+
     if (!form.pickupAddress.trim()) {
       errors.pickupAddress = 'Pickup address is required.';
     }
@@ -185,6 +197,7 @@ function DeliveryFormModal({
     const payload = {
       customerName: form.customerName.trim(),
       customerPhone: phone,
+      ...(email ? { customerEmail: email.toLowerCase() } : {}),
       pickupAddress: form.pickupAddress.trim(),
       deliveryAddress: form.deliveryAddress.trim(),
       packageDescription: form.packageDescription.trim(),
@@ -314,6 +327,32 @@ function DeliveryFormModal({
                 {fieldErrors.customerPhone && (
                   <p className="mt-1 text-xs text-rose-600">
                     {fieldErrors.customerPhone}
+                  </p>
+                )}
+              </div>
+
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="customerEmail"
+                  className="mb-1 block text-xs font-medium text-slate-700"
+                >
+                  Customer Email {mode === 'create' || initialDelivery?.customerEmail ? '*' : '(Recommended)'}
+                </label>
+                <input
+                  id="customerEmail"
+                  type="email"
+                  value={form.customerEmail}
+                  onChange={handleChange('customerEmail')}
+                  placeholder="e.g. customer@example.com"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                />
+                {fieldErrors.customerEmail ? (
+                  <p className="mt-1 text-xs text-rose-600">
+                    {fieldErrors.customerEmail}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Required for sending the 6-digit email OTP at delivery completion.
                   </p>
                 )}
               </div>

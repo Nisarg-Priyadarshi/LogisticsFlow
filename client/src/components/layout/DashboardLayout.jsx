@@ -1,8 +1,9 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import ErrorBoundary from '../common/ErrorBoundary';
+import { useSettings } from '../../context/SettingsContext';
 import { ALL_NAV_ITEMS } from '../../utils/navigation';
 
 const MainRouteContent = memo(function MainRouteContent({
@@ -21,10 +22,17 @@ const MainRouteContent = memo(function MainRouteContent({
 });
 
 function DashboardLayout() {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const { appearance } = useSettings();
+  const [isCollapsed, setIsCollapsed] = useState(() =>
+    Boolean(appearance?.sidebarCollapsed)
+  );
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const location = useLocation();
+
+  useEffect(() => {
+    setIsCollapsed(Boolean(appearance?.sidebarCollapsed));
+  }, [appearance?.sidebarCollapsed]);
 
   const currentNav = useMemo(
     () =>

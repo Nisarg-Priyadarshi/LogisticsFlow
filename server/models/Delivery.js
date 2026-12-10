@@ -28,6 +28,14 @@ const deliverySchema = new mongoose.Schema(
       minlength: [7, 'Customer phone must be at least 7 characters'],
       maxlength: [20, 'Customer phone cannot exceed 20 characters'],
     },
+    customerEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: [150, 'Customer email cannot exceed 150 characters'],
+      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid customer email address'],
+      default: undefined,
+    },
     pickupAddress: {
       type: String,
       required: [true, 'Pickup address is required'],

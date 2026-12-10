@@ -21,6 +21,7 @@ import {
 
 const TERMINAL_STATUSES = ['delivered', 'returned', 'cancelled'];
 const PHONE_REGEX = /^[+]?[\d\s()-]{7,20}$/;
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -103,6 +104,23 @@ const validatePhone = (value, label = 'Customer phone number') => {
     );
   }
   return trimmed;
+};
+
+const validateCustomerEmail = (value, { allowUndefined = false } = {}) => {
+  if (value === undefined) {
+    return allowUndefined ? undefined : null;
+  }
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new ApiError(
+      400,
+      'Please provide a valid customer email address for OTP verification.'
+    );
+  }
+  const normalized = value.trim().toLowerCase();
+  if (normalized.length > 150 || !EMAIL_REGEX.test(normalized)) {
+    throw new ApiError(400, 'Please provide a valid customer email address.');
+  }
+  return normalized;
 };
 
 const validateRequiredText = (value, label, maxLength) => {
@@ -208,6 +226,9 @@ export const createDeliveryRecord = async (payload, user) => {
     120
   );
   const customerPhone = validatePhone(payload?.customerPhone);
+  const customerEmail = validateCustomerEmail(payload?.customerEmail, {
+    allowUndefined: true,
+  });
   const pickupAddress = validateRequiredText(
     payload?.pickupAddress,
     'Pickup address',
@@ -242,6 +263,7 @@ export const createDeliveryRecord = async (payload, user) => {
         trackingId: generateTrackingId(),
         customerName,
         customerPhone,
+        ...(customerEmail && { customerEmail }),
         pickupAddress,
         ...(pickupLocation && { pickupLocation }),
         deliveryAddress,
@@ -399,6 +421,9 @@ export const updateDeliveryRecord = async (deliveryId, payload, user) => {
   }
   if (payload?.customerPhone !== undefined) {
     delivery.customerPhone = validatePhone(payload.customerPhone);
+  }
+  if (payload?.customerEmail !== undefined) {
+    delivery.customerEmail = validateCustomerEmail(payload.customerEmail);
   }
   if (payload?.pickupAddress !== undefined) {
     delivery.pickupAddress = validateRequiredText(

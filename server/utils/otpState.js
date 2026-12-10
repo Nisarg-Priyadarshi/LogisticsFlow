@@ -3,6 +3,28 @@ export const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
 export const MAX_OTP_ATTEMPTS = 3;
 export const MAX_OTP_RESENDS = 3;
 
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+
+export const isValidEmailAddress = (email) =>
+  typeof email === 'string' && EMAIL_REGEX.test(email.trim());
+
+export const maskEmailAddress = (email) => {
+  if (!isValidEmailAddress(email)) return null;
+  const [localPart, domainPart] = email.trim().toLowerCase().split('@');
+  if (!localPart || !domainPart) return null;
+
+  let maskedLocal;
+  if (localPart.length <= 1) {
+    maskedLocal = `${localPart}***`;
+  } else if (localPart.length === 2) {
+    maskedLocal = `${localPart[0]}*${localPart[1]}`;
+  } else {
+    maskedLocal = `${localPart.slice(0, 2)}***${localPart.slice(-1)}`;
+  }
+
+  return `${maskedLocal}@${domainPart}`;
+};
+
 export const buildSafeOtpState = (delivery, now = new Date()) => {
   if (!delivery || delivery.status !== 'in_transit') {
     return null;
@@ -28,6 +50,8 @@ export const buildSafeOtpState = (delivery, now = new Date()) => {
       : 0;
 
   return {
+    hasCustomerEmail: isValidEmailAddress(delivery.customerEmail),
+    maskedCustomerEmail: maskEmailAddress(delivery.customerEmail),
     hasActiveOtp,
     expiresAt: hasActiveOtp ? expiresAt.toISOString() : null,
     nextResendAvailableAt:

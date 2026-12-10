@@ -19,17 +19,69 @@ export const DELIVERY_PRIORITY_OPTIONS = [
 
 export const TERMINAL_DELIVERY_STATUSES = ['delivered', 'returned', 'cancelled'];
 
+let activeDateDisplayConfig = {
+  timezone: undefined,
+  dateFormat: 'MMM D, YYYY',
+};
+
+export const setDateDisplayConfig = ({ timezone, dateFormat } = {}) => {
+  activeDateDisplayConfig = {
+    timezone: timezone || undefined,
+    dateFormat: dateFormat || 'MMM D, YYYY',
+  };
+};
+
 export const formatDateTime = (value) => {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+
+  const { timezone, dateFormat } = activeDateDisplayConfig;
+
+  try {
+    if (dateFormat === 'DD/MM/YYYY' || dateFormat === 'MM/DD/YYYY') {
+      const locale = dateFormat === 'DD/MM/YYYY' ? 'en-GB' : 'en-US';
+      return date.toLocaleString(locale, {
+        ...(timezone ? { timeZone: timezone } : {}),
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    if (dateFormat === 'YYYY-MM-DD') {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        ...(timezone ? { timeZone: timezone } : {}),
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).formatToParts(date);
+      const getPart = (type) => parts.find((p) => p.type === type)?.value || '';
+      return `${getPart('year')}-${getPart('month')}-${getPart('day')} ${getPart('hour')}:${getPart('minute')}`;
+    }
+
+    return date.toLocaleString('en-US', {
+      ...(timezone ? { timeZone: timezone } : {}),
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return date.toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
 };
 
 export const toDateTimeLocalInput = (value) => {

@@ -507,6 +507,11 @@ function DeliveryTrackingPage() {
                     <Phone className="h-3 w-3 text-slate-400" />
                     {activeDelivery.customerPhone}
                   </p>
+                  {(activeDelivery.customerEmail || activeDelivery.maskedCustomerEmail) && (
+                    <p className="mt-0.5 text-slate-500">
+                      Email: {activeDelivery.customerEmail || activeDelivery.maskedCustomerEmail}
+                    </p>
+                  )}
                 </div>
 
                 <div className="lf-surface-hover rounded-lg border border-slate-100 p-3.5 text-xs">
